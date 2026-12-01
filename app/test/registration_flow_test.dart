@@ -67,7 +67,7 @@ void main() {
       await tester.tap(find.text(AppStrings.done));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.homeDescription), findsOneWidget);
+      expect(find.text(AppStrings.newFarmer), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
   });
