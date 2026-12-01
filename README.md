@@ -150,19 +150,21 @@ The repository's structure will evolve as development progresses. The main areas
 
 ### Screens
 
-Every major screen exists as a blank placeholder (a title and a one-line description) that you can reach through the app's navigation. To build a screen, replace the `PlaceholderBody` in its file and add tests next to the existing ones in `app/test/`.
+The Home screen is implemented as the agent's hub; the remaining screens exist as blank placeholders (a title and a one-line description) reachable through the app's navigation. To build a placeholder screen, replace the `PlaceholderBody` in its file and add tests next to the existing ones in `app/test/`.
 
 | Screen | How to reach it | File |
 | :---- | :---- | :---- |
 | Home | Bottom nav | `features/home/home_screen.dart` |
-| Search | Bottom nav | `features/search/search_screen.dart` |
+| Search | Bottom nav or *Find farmer* on Home | `features/search/search_screen.dart` |
 | Farmer file | Search, then *Open a farmer file* | `features/search/farmer_file_screen.dart` |
-| Map | Bottom nav | `features/map/map_screen.dart` |
-| Send to office | Bottom nav (*Send*) | `features/sync/send_to_office_screen.dart` |
-| Settings (holds Language) | Gear at the top of Home | `features/settings/settings_screen.dart` |
-| Registration flow: Find the farmer, ID card, Field walk, Summary & signature | *New farmer* on Home | `features/registration/` |
+| Map | Bottom nav or *Map* on Home | `features/map/map_screen.dart` |
+| Send to office | Bottom nav (*Send*) or *Send to office* on Home | `features/sync/send_to_office_screen.dart` |
+| Settings (holds Language) | Gear at the top of Home or *Settings* on Home | `features/settings/settings_screen.dart` |
+| Registration flow: Find the farmer, ID card, Field walk, Summary & signature | *New farmer* (or *Field walk*) on Home | `features/registration/` |
 
 The registration steps open full screen without the bottom nav. Their order and the step indicator (step names in tooltips) are defined in `features/registration/registration_step.dart`.
+
+**Home screen structure.** `features/home/home_screen.dart` is built from four parts: an interactive top status header (`HomeStatus`, currently using synthetic placeholders for agent, campaign, connection status, and pending-send count), a forest-green primary *New farmer* button, a list of workflow action tiles built from `HomeScreen.buildActions`, and an *Unfinished work* section rendered as flat list tiles (`HomePendingItem`). To add a new action button, add its plain-language label and subtitle to `app/lib/strings.dart` and append a `HomeAction` entry (title, subtitle, outline icon, and `destinationBuilder` pointing to the screen or a `PlaceholderBody` route) in `HomeScreen.buildActions`, then add a navigation case in `app/test/home_screen_test.dart`.
 
 Data and Security
 

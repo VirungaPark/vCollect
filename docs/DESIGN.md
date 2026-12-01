@@ -129,6 +129,8 @@ The mobile application will be developed using Flutter and Dart. Its responsibil
 
 The application should separate presentation, application logic, domain rules, and data access. This will help keep business rules independent of the user interface and make individual components easier to test.
 
+**Home screen structure.** `app/lib/features/home/home_screen.dart` serves as the entry hub inside `AppShell`. It renders an interactive top status header (`HomeStatus`, holding synthetic placeholders for the signed-in agent, active campaign, online/offline indicator, pending-send count, and unfinished work items until sign-in and local storage exist), a primary *New farmer* button, a list of single-tap workflow rows (`HomeAction`), and an *Unfinished work* list of flat tiles (`HomePendingItem`) that push each destination over the shell via `Navigator.push` (`MaterialPageRoute`). To add a new action button, define its label and subtitle in `app/lib/strings.dart` (later localization files, issue #9), append a `HomeAction` entry to `HomeScreen.buildActions` pointing to the destination widget (or a `Scaffold` using `PlaceholderBody` if unbuilt), and cover its route in `app/test/home_screen_test.dart`.
+
 **Local persistence**
 
 Drift with SQLite is the planned local database solution. It will store structured records, relationships, geographic information, version metadata, synchronization state, and references to attachments.

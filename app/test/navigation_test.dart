@@ -12,7 +12,7 @@ void main() {
       await pumpVCollectApp(tester);
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text(AppStrings.homeDescription), findsOneWidget);
+      expect(find.text(AppStrings.newFarmer), findsOneWidget);
       expect(find.text(AppStrings.searchDescription), findsNothing);
     });
 
@@ -23,7 +23,7 @@ void main() {
         AppStrings.searchTitle: AppStrings.searchDescription,
         AppStrings.mapTitle: AppStrings.mapDescription,
         AppStrings.sendTabLabel: AppStrings.sendToOfficeDescription,
-        AppStrings.homeTitle: AppStrings.homeDescription,
+        AppStrings.homeTitle: AppStrings.newFarmer,
       };
       for (final MapEntry(key: label, value: description) in tabs.entries) {
         await tapNavDestination(tester, label);
@@ -90,7 +90,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.homeDescription), findsOneWidget);
+      expect(find.text(AppStrings.newFarmer), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
