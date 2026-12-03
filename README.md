@@ -169,7 +169,7 @@ The registration steps open full screen without the bottom nav. Their order and 
 
 ### Map screen
 
-The Map tab shows the agent's position and their fields on an offline map (Issue #13). Layers and Go to are placeholders for later issues. The layout follows App Demo 2's field walk screen, with colors and shapes from the Virunga mood board.
+The Map tab shows the agent's position and their fields on an offline map (Issue #13). Layers is a placeholder for a later issue. Go to shows the whole campaign map until it has real destinations, so an agent who panned away always has one tap back. The layout follows App Demo 2's field walk screen, with colors and shapes from the Virunga mood board.
 
 | File in `app/lib/features/map/` | Role |
 | :---- | :---- |
@@ -178,10 +178,16 @@ The Map tab shows the agent's position and their fields on an offline map (Issue
 | `position_source.dart` | Location access and positions from the phone's GPS. An external receiver can implement the same interface later |
 | `basemap_source.dart` | Opens an MBTiles file. If the file can't be opened, the map shows a plain background instead of failing |
 | `data/sample_field.dart` | Reads field outlines from GeoJSON |
-| `map_geometry.dart` | The starting view and where field labels go |
+| `map_geometry.dart` | The starting view, the campaign area Go to returns to, and where field labels go |
 | `widgets/` | The position marker, zoom buttons and bottom controls |
 
 The location prompt appears the first time the Map tab opens, not at launch, and position updates pause while another tab is open.
+
+The map keeps the agent oriented:
+
+- **The campaign map can't be lost.** The center of the view stays on the campaign area, so part of the map is always on screen. Past the map's edge the background has its own tint, so the agent can see where the map ends.
+- **My position outside the campaign area** says "You are outside the campaign map." instead of moving. During desk testing a real GPS fix is far from the sample map, so expect this message.
+- **Zoom limits are visible.** At the closest or farthest zoom, the matching zoom button fades. It still responds to a tap, which explains why the map didn't move. Pinch zooming fades the buttons too.
 
 **Sample data.** `app/assets/map/sample.mbtiles` and `sample_fields.geojson` are synthetic. They show no real place: plain tiles and two regular shapes around 0°N 0°E. To change the tiles, edit and rerun the generator from the repository root. It needs only Python's standard library and gives the same file on every run:
 
@@ -194,7 +200,7 @@ python tool/generate_sample_mbtiles.py
 1. Put the file in `app/assets/map/`.
 2. Point `MbTilesBasemapSource(asset: ...)` at it in `MapServices.real`.
 
-The zoom limits come from the file's `minzoom` and `maxzoom` metadata. Real campaign maps will be downloaded rather than bundled (FR-6), so this asset is for development only. Never commit real field boundaries or coordinates.
+The zoom limits come from the file's `minzoom` and `maxzoom` metadata, and the campaign area comes from its `bounds`. Without `bounds`, the app uses the area around the fields instead. Real campaign maps will be downloaded rather than bundled (FR-6), so this asset is for development only. Never commit real field boundaries or coordinates.
 
 Data and Security
 
