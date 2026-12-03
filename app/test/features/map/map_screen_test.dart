@@ -234,6 +234,26 @@ void main() {
       expect(positions.accessRequests, 1);
     });
 
+    testWidgets('location updates pause while another tab is open', (
+      tester,
+    ) async {
+      final positions = FakePositionSource();
+      await pumpVCollectApp(
+        tester,
+        mapServices: fakeMapServices(positions: positions),
+      );
+      await tapNavDestination(tester, AppStrings.mapTitle);
+      expect(positions.isListening, isTrue);
+      expect(positions.isPaused, isFalse);
+
+      await tapNavDestination(tester, AppStrings.homeTitle);
+      expect(positions.isPaused, isTrue);
+
+      await tapNavDestination(tester, AppStrings.mapTitle);
+      expect(positions.isPaused, isFalse);
+      expect(positions.isListening, isTrue);
+    });
+
     testWidgets('fits a phone at the largest text size', (tester) async {
       // A typical phone (411 x 914 dp) with the system font scale at 200%.
       tester.view.physicalSize = const Size(1080, 2400);

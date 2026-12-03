@@ -15,10 +15,25 @@ class FakePositionSource implements PositionSource {
 
   int accessRequests = 0;
   final openedSettings = <LocationAccess>[];
-  // Sync, so an emitted position is on screen after a single pump.
-  final _positions = StreamController<LatLng>.broadcast(sync: true);
 
-  void emit(LatLng position) => _positions.add(position);
+  // Single-subscription rather than broadcast, because only a
+  // single-subscription controller reports whether its listener paused,
+  // which is how tests check the GPS rests off the Map tab. Sync, so an
+  // emitted position is on screen after a single pump.
+  StreamController<LatLng>? _positions;
+
+  /// Whether the screen is subscribed to positions right now.
+  bool get isListening => _positions?.hasListener ?? false;
+
+  /// Whether the screen has paused its subscription.
+  bool get isPaused => _positions?.isPaused ?? false;
+
+  /// Sends [position] to the screen. Dropped when nobody listens, like a
+  /// GPS fix nobody asked for.
+  void emit(LatLng position) {
+    final positions = _positions;
+    if (positions != null && positions.hasListener) positions.add(position);
+  }
 
   @override
   Future<LocationAccess> requestAccess() async {
@@ -31,7 +46,15 @@ class FakePositionSource implements PositionSource {
       openedSettings.add(access);
 
   @override
-  Stream<LatLng> positions() => _positions.stream;
+  Stream<LatLng> positions() {
+    // A fresh controller per call, because the screen subscribes again
+    // after a stream error and a single-subscription stream can't be
+    // listened to twice.
+    _positions?.close();
+    final positions = StreamController<LatLng>(sync: true);
+    _positions = positions;
+    return positions.stream;
+  }
 }
 
 /// No basemap, as when the file is missing; the map draws its background.
