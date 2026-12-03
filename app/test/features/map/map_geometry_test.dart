@@ -33,7 +33,7 @@ void main() {
 
     Basemap basemap({LatLngBounds? bounds}) => Basemap(
       tileProvider: _NoTiles(),
-      minZoom: 12,
+      minZoom: 14,
       maxZoom: 18,
       bounds: bounds,
     );
@@ -141,6 +141,36 @@ void main() {
       expect(cover.west, -180);
       expect(cover.north, 90);
       expect(cover.east, 180);
+    });
+  });
+
+  group('fieldLabelScale', () {
+    const label = Size(100, 20);
+
+    test('keeps a label that fits its field at full size', () {
+      expect(fieldLabelScale(label: label, field: const Size(200, 100)), 1);
+    });
+
+    test('shrinks a label to the width of its field', () {
+      expect(
+        fieldLabelScale(label: label, field: const Size(80, 100)),
+        closeTo(0.8, 1e-9),
+      );
+    });
+
+    test('shrinks a label to the height of a flat field', () {
+      expect(
+        fieldLabelScale(label: label, field: const Size(200, 15)),
+        closeTo(0.75, 1e-9),
+      );
+    });
+
+    test('gives no scale when the label would be too small to read', () {
+      final tooNarrow = label.width * minFieldLabelScale - 1;
+      expect(
+        fieldLabelScale(label: label, field: Size(tooNarrow, 100)),
+        isNull,
+      );
     });
   });
 

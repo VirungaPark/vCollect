@@ -18,17 +18,14 @@ class FakePositionSource implements PositionSource {
   int accessRequests = 0;
   final openedSettings = <LocationAccess>[];
 
-  // Single-subscription rather than broadcast, because only a
-  // single-subscription controller reports whether its listener paused,
-  // which is how tests check the GPS rests off the Map tab. Sync, so an
-  // emitted position is on screen after a single pump.
+  // A fresh controller for each subscription, like the platform stream,
+  // which starts the GPS when listened to and stops it when cancelled.
+  // Sync, so an emitted position is on screen after a single pump.
   StreamController<LatLng>? _positions;
 
-  /// Whether the screen is subscribed to positions right now.
+  /// Whether the screen holds the GPS right now. Tests check it lets go
+  /// off the Map tab.
   bool get isListening => _positions?.hasListener ?? false;
-
-  /// Whether the screen has paused its subscription.
-  bool get isPaused => _positions?.isPaused ?? false;
 
   /// Sends [position] to the screen. Dropped when nobody listens, like a
   /// GPS fix nobody asked for.
@@ -78,7 +75,7 @@ class FakeBasemapSource implements BasemapSource {
   @override
   Future<Basemap?> load() async => Basemap(
     tileProvider: _BlankTileProvider(),
-    minZoom: 12,
+    minZoom: 14,
     maxZoom: 18,
     bounds: bounds ?? sampleMapBounds,
   );

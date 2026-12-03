@@ -12,20 +12,24 @@ import '../../../theme/app_theme.dart';
 /// The dot sits in the exact center of [size], so the map marker can be
 /// centered on the position.
 class PositionMarker extends StatelessWidget {
-  const PositionMarker({super.key, this.showLabel = true});
+  const PositionMarker({super.key, this.labelScale = 1});
 
   static const size = Size(180, 120);
 
-  /// False leaves out the pill, for when it would cover a field label.
-  final bool showLabel;
+  /// How much the pill is shrunk, from 0 to 1, or null to leave it out,
+  /// for when it would cover a field label or be too small to read.
+  final double? labelScale;
 
-  /// Where the pill sits for a dot at [dot], given the pill's size.
-  static Rect labelRect(Offset dot, Size pill) => Rect.fromLTWH(
-    dot.dx - pill.width / 2,
-    dot.dy + size.height / 2 - pill.height,
-    pill.width,
-    pill.height,
-  );
+  /// Where the pill sits for a dot at [dot], given its full size and how
+  /// much it is shrunk. It shrinks toward the dot, so the gap under the dot
+  /// stays the same.
+  static Rect labelRect(Offset dot, Size pill, {double scale = 1}) =>
+      Rect.fromLTWH(
+        dot.dx - pill.width * scale / 2,
+        dot.dy + size.height / 2 - pill.height,
+        pill.width * scale,
+        pill.height * scale,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,7 @@ class PositionMarker extends StatelessWidget {
           // its words itself so screen readers still hear where the agent
           // is.
           Semantics(
-            label: showLabel ? null : AppStrings.youAreHere,
+            label: labelScale == null ? AppStrings.youAreHere : null,
             child: Container(
               width: 27,
               height: 27,
@@ -66,10 +70,14 @@ class PositionMarker extends StatelessWidget {
               ),
             ),
           ),
-          if (showLabel)
-            const Align(
+          if (labelScale case final scale?)
+            Align(
               alignment: Alignment.bottomCenter,
-              child: MapLabelPill(text: AppStrings.youAreHere),
+              child: Transform.scale(
+                scale: scale,
+                alignment: Alignment.topCenter,
+                child: const MapLabelPill(text: AppStrings.youAreHere),
+              ),
             ),
         ],
       ),

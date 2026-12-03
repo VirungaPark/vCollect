@@ -178,10 +178,10 @@ The Map tab shows the agent's position and their fields on an offline map (Issue
 | `position_source.dart` | Location access and positions from the phone's GPS. An external receiver can implement the same interface later |
 | `basemap_source.dart` | Opens an MBTiles file. If the file can't be opened, the map shows a plain background instead of failing |
 | `data/sample_field.dart` | Reads field outlines from GeoJSON |
-| `map_geometry.dart` | The starting view, the campaign area Go to returns to, the pan limit, the cover past the map's edge, and where field labels go |
+| `map_geometry.dart` | The starting view, the campaign area Go to returns to, the pan limit, the cover past the map's edge, and where field labels go and how far they shrink to stay inside their field |
 | `widgets/` | The position marker, zoom buttons, bottom controls and map messages |
 
-The location prompt appears the first time the Map tab opens, not at launch, and position updates pause while another tab is open.
+The location prompt appears the first time the Map tab opens, not at launch, and the GPS turns off while another tab is open.
 
 **Sample data.** `app/assets/map/sample.mbtiles` and `sample_fields.geojson` are synthetic. They show no real place: plain tiles and two regular shapes around 0°N 0°E. To change the tiles, edit and rerun the generator from the repository root. It needs only Python's standard library and gives the same file on every run:
 
@@ -194,7 +194,7 @@ python tool/generate_sample_mbtiles.py
 1. Put the file in `app/assets/map/`.
 2. Point `MbTilesBasemapSource(asset: ...)` at it in `MapServices.real`.
 
-The zoom limits come from the file's `minzoom` and `maxzoom` metadata, and the campaign area comes from its `bounds`. Without `bounds`, the app uses the area around the fields instead. Real campaign maps will be downloaded rather than bundled (FR-6), so this asset is for development only. Never commit real field boundaries or coordinates.
+The zoom limits come from the file's `minzoom` and `maxzoom` metadata (14 and 18 in the sample, so zoomed all the way out the 2 km map still takes half the screen), and the campaign area comes from its `bounds`. Without `bounds`, the app uses the area around the fields instead. Real campaign maps will be downloaded rather than bundled (FR-6), so this asset is for development only. Never commit real field boundaries or coordinates.
 
 Data and Security
 

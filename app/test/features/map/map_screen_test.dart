@@ -11,6 +11,7 @@ import 'package:vcollect/features/map/map_screen.dart';
 import 'package:vcollect/features/map/position_source.dart';
 import 'package:vcollect/features/map/widgets/map_controls.dart';
 import 'package:vcollect/features/map/widgets/map_message.dart';
+import 'package:vcollect/features/map/widgets/position_marker.dart';
 import 'package:vcollect/features/map/widgets/zoom_buttons.dart';
 import 'package:vcollect/strings.dart';
 import 'package:vcollect/theme/app_colors.dart';
@@ -36,6 +37,17 @@ Future<FakePositionSource> _pumpMap(
     ),
   );
   return positions;
+}
+
+/// The test font draws every letter as a full square, so field labels come
+/// out about twice as wide as on a phone. On the default 800x600 test
+/// screen they would be too big for their fields at the starting view and
+/// hide. Tests about what labels do once shown use a larger screen, where
+/// the fields hold their labels as they do on a phone.
+void _useLargeScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1600, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }
 
 MapController _controller(WidgetTester tester) =>
@@ -68,6 +80,16 @@ Marker? _positionMarker(WidgetTester tester) => tester
     .where((marker) => marker.key == const ValueKey('position'))
     .firstOrNull;
 
+final _youAreHerePill = find.ancestor(
+  of: find.text(AppStrings.youAreHere),
+  matching: find.byType(MapLabelPill),
+);
+
+/// How much the widget [finder] finds is shrunk: its size on screen over
+/// the size it was laid out at.
+double _drawnScale(WidgetTester tester, Finder finder) =>
+    tester.getRect(finder).width / tester.getSize(finder).width;
+
 /// The map message on screen, leaving out the invisible one that keeps
 /// room for it.
 final _shownMessage = find.byWidgetPredicate(
@@ -98,6 +120,7 @@ void main() {
   });
 
   testWidgets('draws and labels each sample field', (tester) async {
+    _useLargeScreen(tester);
     await _pumpMap(tester);
 
     final polygons = tester
@@ -122,6 +145,7 @@ void main() {
   testWidgets('the position marker appears and follows the agent', (
     tester,
   ) async {
+    _useLargeScreen(tester);
     final positions = await _pumpMap(tester);
     expect(_positionMarker(tester), isNull);
     expect(find.text(AppStrings.youAreHere), findsNothing);
@@ -137,6 +161,131 @@ void main() {
     await tester.pump();
 
     expect(_positionMarker(tester)?.point, const LatLng(0.0003, -0.0002));
+  });
+
+  // Field labels kept their full size at every zoom, so zoomed out they
+  // covered their fields and most of the campaign map around them.
+  group('field labels', () {
+    const label = 'Field 1 (Cocoa)';
+    final labelPill = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(MapLabelPill),
+    );
+
+    Size fieldOnScreen(WidgetTester tester) {
+      final camera = _camera(tester);
+      final box = LatLngBounds.fromPoints(sampleFields.first.ring);
+      final rect = Rect.fromPoints(
+        camera.latLngToScreenOffset(box.southWest),
+        camera.latLngToScreenOffset(box.northEast),
+      );
+      return rect.size;
+    }
+
+    /// How much Field 1's label is shrunk: its size on screen over the
+    /// size it was laid out at.
+    double labelScale(WidgetTester tester) =>
+        tester.getRect(labelPill).width / tester.getSize(labelPill).width;
+
+    /// Zooms with Field 1 in the middle, so its label stays on screen.
+    Future<void> zoomTo(WidgetTester tester, double zoom) async {
+      _controller(tester).move(labelPointOf(sampleFields.first.ring), zoom);
+      await tester.pump();
+    }
+
+    testWidgets('zoomed in, they keep their full size', (tester) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+      await zoomTo(tester, 18);
+
+      expect(labelScale(tester), closeTo(1, 1e-6));
+    });
+
+    testWidgets('zooming out, they shrink to stay inside their field', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+
+      var sawShrunk = false;
+      for (var zoom = 18.0; zoom >= 14; zoom -= 0.125) {
+        await zoomTo(tester, zoom);
+        if (labelPill.evaluate().isEmpty) continue;
+        final drawn = tester.getRect(labelPill).size;
+        final field = fieldOnScreen(tester);
+        expect(
+          drawn.width,
+          lessThanOrEqualTo(field.width + 0.5),
+          reason: '$zoom',
+        );
+        expect(
+          drawn.height,
+          lessThanOrEqualTo(field.height + 0.5),
+          reason: '$zoom',
+        );
+        if (labelScale(tester) < 0.99) sawShrunk = true;
+      }
+
+      expect(sawShrunk, isTrue, reason: 'labels should shrink before hiding');
+    });
+
+    testWidgets('too small to read, they hide but screen readers hear them', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+      await _tapUntilStill(tester, AppStrings.zoomOut);
+
+      expect(find.text(label), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(label))),
+        findsOneWidget,
+      );
+
+      await zoomTo(tester, 18);
+      expect(labelScale(tester), closeTo(1, 1e-6));
+    });
+
+    testWidgets('a hidden label no longer pushes away You are here', (
+      tester,
+    ) async {
+      // A plot too small for its label at this zoom, and a large field
+      // whose label still shows, so the pill stays up.
+      const plot = SampleField(
+        name: 'Plot',
+        ring: [
+          LatLng(0.002, 0.002),
+          LatLng(0.002, 0.0025),
+          LatLng(0.0025, 0.0025),
+          LatLng(0.0025, 0.002),
+        ],
+      );
+      const large = SampleField(
+        name: 'Large',
+        ring: [
+          LatLng(-0.008, -0.008),
+          LatLng(-0.008, -0.004),
+          LatLng(-0.004, -0.004),
+          LatLng(-0.004, -0.008),
+        ],
+      );
+      final positions = await _pumpMap(
+        tester,
+        basemap: const FakeBasemapSource(),
+        fields: const FakeFieldsSource([plot, large]),
+      );
+      final plotLabel = labelPointOf(plot.ring);
+      _controller(tester).move(plotLabel, 16);
+      await tester.pump();
+      expect(find.text('Plot'), findsNothing);
+      final camera = _camera(tester);
+
+      positions.emit(
+        camera.screenOffsetToLatLng(
+          camera.latLngToScreenOffset(plotLabel) - const Offset(0, 20),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text(AppStrings.youAreHere), findsOneWidget);
+    });
   });
 
   // The pill under the dot used to sit on top of field labels, hiding the
@@ -160,7 +309,74 @@ void main() {
       await tester.pump();
     }
 
+    // Zoomed out, the pill kept its full size after the field labels had
+    // shrunk or hidden, and became the thing covering the map.
+    testWidgets('shrinks along with the field labels', (tester) async {
+      final positions = await _pumpMap(
+        tester,
+        basemap: const FakeBasemapSource(),
+      );
+      positions.emit(const LatLng(0, 0));
+      await tester.pump();
+      final fieldLabels = find.byWidgetPredicate(
+        (widget) =>
+            widget is MapLabelPill && widget.text != AppStrings.youAreHere,
+      );
+
+      var sawShrunk = false;
+      for (var zoom = 18.0; zoom >= 14; zoom -= 0.125) {
+        _controller(tester).move(const LatLng(0, 0), zoom);
+        await tester.pump();
+        if (_youAreHerePill.evaluate().isEmpty) continue;
+        final pill = _drawnScale(tester, _youAreHerePill);
+        final labels = [
+          for (final element in fieldLabels.evaluate())
+            _drawnScale(tester, find.byElementPredicate((e) => e == element)),
+        ];
+        if (labels.isNotEmpty) {
+          expect(pill, closeTo(labels.reduce(math.max), 0.01), reason: '$zoom');
+        }
+        if (pill < 0.99) sawShrunk = true;
+      }
+
+      expect(sawShrunk, isTrue);
+    });
+
+    testWidgets('hides when every field label has, but is still heard', (
+      tester,
+    ) async {
+      final positions = await _pumpMap(
+        tester,
+        basemap: const FakeBasemapSource(),
+      );
+      await _tapUntilStill(tester, AppStrings.zoomOut);
+      positions.emit(const LatLng(0, 0));
+      await tester.pump();
+
+      expect(find.text(AppStrings.youAreHere), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp(AppStrings.youAreHere)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps its full size when there are no field labels', (
+      tester,
+    ) async {
+      final positions = await _pumpMap(
+        tester,
+        basemap: const FakeBasemapSource(),
+        fields: const FakeFieldsSource([]),
+      );
+      await _tapUntilStill(tester, AppStrings.zoomOut);
+      positions.emit(const LatLng(0, 0));
+      await tester.pump();
+
+      expect(_drawnScale(tester, _youAreHerePill), closeTo(1, 1e-6));
+    });
+
     testWidgets('hides rather than cover a field label', (tester) async {
+      _useLargeScreen(tester);
       final positions = await _pumpMap(tester);
 
       await standOnFieldLabel(tester, positions);
@@ -173,9 +389,11 @@ void main() {
     testWidgets('screen readers still hear it when it is hidden', (
       tester,
     ) async {
+      _useLargeScreen(tester);
       final positions = await _pumpMap(tester);
 
       await standOnFieldLabel(tester, positions);
+      expect(find.text(AppStrings.youAreHere), findsNothing);
 
       // Map labels reach screen readers merged into one, so look for the
       // words inside it.
@@ -188,6 +406,7 @@ void main() {
     testWidgets('comes back once zooming in moves the labels apart', (
       tester,
     ) async {
+      _useLargeScreen(tester);
       final positions = await _pumpMap(tester);
       await standOnFieldLabel(tester, positions);
       expect(find.text(AppStrings.youAreHere), findsNothing);
@@ -748,9 +967,10 @@ void main() {
       expect(positions.accessRequests, 1);
     });
 
-    testWidgets('location updates pause while another tab is open', (
-      tester,
-    ) async {
+    // Pausing the subscription only held updates back: on the emulator the
+    // phone's GPS stayed on at high accuracy while Home was open. Letting go
+    // of the stream is what turns it off (NFR-5).
+    testWidgets('the GPS is let go while another tab is open', (tester) async {
       final positions = FakePositionSource();
       await pumpVCollectApp(
         tester,
@@ -758,14 +978,15 @@ void main() {
       );
       await tapNavDestination(tester, AppStrings.mapTitle);
       expect(positions.isListening, isTrue);
-      expect(positions.isPaused, isFalse);
 
       await tapNavDestination(tester, AppStrings.homeTitle);
-      expect(positions.isPaused, isTrue);
+      expect(positions.isListening, isFalse);
 
       await tapNavDestination(tester, AppStrings.mapTitle);
-      expect(positions.isPaused, isFalse);
       expect(positions.isListening, isTrue);
+      positions.emit(const LatLng(0.0003, -0.0002));
+      await tester.pump();
+      expect(_positionMarker(tester)?.point, const LatLng(0.0003, -0.0002));
     });
 
     testWidgets('fits a phone at the largest text size', (tester) async {

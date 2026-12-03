@@ -85,6 +85,21 @@ LatLngBounds edgeCoverAround(LatLngBounds map, {required LatLngBounds view}) {
   );
 }
 
+/// The smallest share of its full size a field label shrinks to. Below this
+/// the 13 px text drops under about 9 px, too small to read outdoors.
+const minFieldLabelScale = 0.7;
+
+/// How much to shrink a field label of size [label] so it stays inside a
+/// field that takes [field] on screen: 1 when it already fits, or null when
+/// it would have to drop below [minFieldLabelScale].
+double? fieldLabelScale({required Size label, required Size field}) {
+  final scale = math.min(
+    1.0,
+    math.min(field.width / label.width, field.height / label.height),
+  );
+  return scale < minFieldLabelScale ? null : scale;
+}
+
 /// Where to put a field's label: the average of its corners.
 ///
 /// Fine for the convex sample fields. Real fields can be concave, where

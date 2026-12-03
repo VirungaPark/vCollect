@@ -23,7 +23,9 @@ OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "app/assets/map/sample
 
 # Roughly 2 km square around 0°N 0°E.
 WEST, SOUTH, EAST, NORTH = -0.009, -0.009, 0.009, 0.009
-MIN_ZOOM, MAX_ZOOM = 12, 18
+# At zoom 14 the whole map takes about half a phone's width. Further out it
+# shrank to a speck under its own field labels, which shows the agent nothing.
+MIN_ZOOM, MAX_ZOOM = 14, 18
 TILE_SIZE = 256
 
 # Palette index -> RGB. Page ground, green tint patches, line grey grid.
@@ -123,7 +125,7 @@ def main() -> None:
         "version": "1",
         "description": "Synthetic tiles for development. Not a real place.",
         "bounds": f"{WEST},{SOUTH},{EAST},{NORTH}",
-        "center": f"0,0,{MIN_ZOOM + 4}",
+        "center": "0,0,16",
         "minzoom": str(MIN_ZOOM),
         "maxzoom": str(MAX_ZOOM),
     }

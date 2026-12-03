@@ -55,6 +55,7 @@ class _MapScreenState extends State<MapScreen> {
   late final AppLifecycleListener _lifecycle;
 
   bool _started = false;
+  bool _visible = false;
   bool _loaded = false;
   Basemap? _basemap;
   List<SampleField> _fields = const [];
@@ -90,16 +91,19 @@ class _MapScreenState extends State<MapScreen> {
     // The shell builds every tab up front. Waiting until this tab is
     // visible means the location prompt appears on the Map, not at launch,
     // and the GPS rests while another tab is open (NFR-5).
-    final visible = Visibility.of(context);
-    if (visible && !_started) {
+    _visible = Visibility.of(context);
+    if (_visible && !_started) {
       _started = true;
       _load();
       _requestAccess();
-    }
-    if (visible) {
-      _positionSub?.resume();
-    } else if (_positionSub?.isPaused == false) {
-      _positionSub?.pause();
+    } else if (_visible) {
+      if (_access == LocationAccess.granted) _listenToPositions();
+    } else {
+      // Pausing the subscription only held updates back, and the phone's
+      // GPS stayed on at high accuracy. Letting go of the stream turns it
+      // off; coming back starts a fresh one.
+      _positionSub?.cancel();
+      _positionSub = null;
     }
   }
 
@@ -129,12 +133,17 @@ class _MapScreenState extends State<MapScreen> {
     final access = await _services.positions.requestAccess();
     if (!mounted) return;
     setState(() => _access = access);
-    if (access == LocationAccess.granted && _positionSub == null) {
-      _positionSub = _services.positions.positions().listen(
-        (position) => setState(() => _position = position),
-        onError: (Object _) => _restartPositions(),
-      );
-    }
+    if (access == LocationAccess.granted) _listenToPositions();
+  }
+
+  void _listenToPositions() {
+    // The answer to a location prompt can arrive after the agent has
+    // switched tabs; the GPS waits until the Map is open again.
+    if (!_visible || _positionSub != null) return;
+    _positionSub = _services.positions.positions().listen(
+      (position) => setState(() => _position = position),
+      onError: (Object _) => _restartPositions(),
+    );
   }
 
   // A stream error usually means location was switched off; ask again so
@@ -388,25 +397,38 @@ class _MapScreenState extends State<MapScreen> {
                   ),
               ],
             ),
-            MarkerLayer(
-              markers: [
-                for (final field in _fields)
-                  if (field.name case final name?)
+            // Built from the live camera, because how far each label must
+            // shrink to stay inside its field changes as the agent zooms.
+            Builder(
+              builder: (context) => MarkerLayer(
+                markers: [
+                  for (final label in _fieldLabels(
+                    context,
+                    MapCamera.of(context),
+                  ))
                     Marker(
-                      point: labelPointOf(field.ring),
+                      point: label.point,
                       width: _fieldLabelBox.width,
                       height: _fieldLabelBox.height,
-                      child: Center(
-                        child: MapLabelPill(
-                          text: AppStrings.fieldLabel(name, field.crop),
+                      child: switch (label.scale) {
+                        final scale? => Transform.scale(
+                          scale: scale,
+                          child: Center(child: MapLabelPill(text: label.text)),
                         ),
-                      ),
+                        // Too small to read, the label gives the map back,
+                        // but screen readers still hear the field's name.
+                        null => Semantics(
+                          label: label.text,
+                          child: const SizedBox.expand(),
+                        ),
+                      },
                     ),
-              ],
+                ],
+              ),
             ),
-            // A layer of its own, built from the live camera, because
-            // whether the pill collides with a field label changes as the
-            // agent zooms.
+            // A layer of its own, built from the live camera, because the
+            // pill's size and whether it collides with a field label change
+            // as the agent zooms.
             if (position != null)
               Builder(
                 builder: (context) => MarkerLayer(
@@ -417,7 +439,7 @@ class _MapScreenState extends State<MapScreen> {
                       width: PositionMarker.size.width,
                       height: PositionMarker.size.height,
                       child: PositionMarker(
-                        showLabel: !_positionLabelCoversField(
+                        labelScale: _positionLabelScale(
                           context,
                           MapCamera.of(context),
                           position,
@@ -447,14 +469,18 @@ class _MapScreenState extends State<MapScreen> {
     box.southEast,
   ];
 
-  // The "You are here" pill sat on top of field labels, hiding the field
-  // names the agent finds their way by. The dot alone still marks the
-  // position, so the pill gives way whenever it would cover a label.
-  bool _positionLabelCoversField(
+  /// How much to shrink the "You are here" pill, or null to hide it. The
+  /// dot alone still marks the position, and screen readers still hear it.
+  double? _positionLabelScale(
     BuildContext context,
     MapCamera camera,
     LatLng position,
   ) {
+    final labels = _fieldLabels(context, camera).toList();
+    final shown = [for (final label in labels) ?label.scale];
+    if (labels.isNotEmpty && shown.isEmpty) return null;
+    final scale = shown.isEmpty ? 1.0 : shown.reduce(math.max);
+
     final pill = PositionMarker.labelRect(
       camera.projectAtZoom(position),
       MapLabelPill.sizeFor(
@@ -462,24 +488,48 @@ class _MapScreenState extends State<MapScreen> {
         AppStrings.youAreHere,
         box: PositionMarker.size,
       ),
+      scale: scale,
     );
+    for (final label in labels) {
+      // A hidden label leaves nothing on screen to cover.
+      if (label.scale == null) continue;
+      final rect = Rect.fromCenter(
+        center: camera.projectAtZoom(label.point),
+        width: label.size.width,
+        height: label.size.height,
+      );
+      // A small gap too, so two pills never sit flush and read as one.
+      if (pill.inflate(AppSpacing.s4).overlaps(rect)) return null;
+    }
+    return scale;
+  }
+
+  /// Each named field's label: its text, where it goes, and its size on
+  /// screen after shrinking to fit its field. The scale is null when the
+  /// label would be too small to read, so it is hidden.
+  Iterable<_FieldLabel> _fieldLabels(
+    BuildContext context,
+    MapCamera camera,
+  ) sync* {
     for (final field in _fields) {
       final name = field.name;
       if (name == null) continue;
-      final label = MapLabelPill.sizeFor(
-        context,
-        AppStrings.fieldLabel(name, field.crop),
-        box: _fieldLabelBox,
+      final text = AppStrings.fieldLabel(name, field.crop);
+      final full = MapLabelPill.sizeFor(context, text, box: _fieldLabelBox);
+      final outline = LatLngBounds.fromPoints(field.ring);
+      final sw = camera.projectAtZoom(outline.southWest);
+      final ne = camera.projectAtZoom(outline.northEast);
+      final scale = fieldLabelScale(
+        label: full,
+        field: Size((ne.dx - sw.dx).abs(), (ne.dy - sw.dy).abs()),
       );
-      final rect = Rect.fromCenter(
-        center: camera.projectAtZoom(labelPointOf(field.ring)),
-        width: label.width,
-        height: label.height,
+      yield (
+        text: text,
+        point: labelPointOf(field.ring),
+        size: full * (scale ?? 0),
+        scale: scale,
       );
-      // A small gap too, so two pills never sit flush and read as one.
-      if (pill.inflate(AppSpacing.s4).overlaps(rect)) return true;
     }
-    return false;
   }
 
   // The zoom buttons and the message share one column so a message always
@@ -522,6 +572,8 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 }
+
+typedef _FieldLabel = ({String text, LatLng point, Size size, double? scale});
 
 /// Says why there is no dot and offers the fix, in plain words.
 class _LocationOffCard extends StatelessWidget {
