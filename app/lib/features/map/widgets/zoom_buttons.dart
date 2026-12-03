@@ -69,7 +69,7 @@ class _RoundMapButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final atLimit = limitHint != null;
-    
+
     return MergeSemantics(
       child: Semantics(
         // Screen readers can't see the fade, so they hear the reason.

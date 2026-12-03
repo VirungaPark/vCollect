@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_mbtiles/flutter_map_mbtiles.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// An offline map ready to draw.
@@ -12,6 +13,7 @@ class Basemap {
     required this.tileProvider,
     required this.minZoom,
     required this.maxZoom,
+    this.bounds,
   });
 
   final TileProvider tileProvider;
@@ -20,6 +22,11 @@ class Basemap {
   /// enlarging the closest tiles.
   final int minZoom;
   final int maxZoom;
+
+  /// The area the file covers, or null when its metadata doesn't say.
+  /// Outside it there is nothing to show, so this is the campaign area the
+  /// agent should always be able to get back to.
+  final LatLngBounds? bounds;
 }
 
 /// Where the map's background comes from.
@@ -44,10 +51,17 @@ class MbTilesBasemapSource implements BasemapSource {
         silenceTileNotFound: true,
       );
       final metadata = provider.mbtiles.getMetadata();
+      final edges = metadata.bounds;
       return Basemap(
         tileProvider: provider,
         minZoom: metadata.minZoom?.round() ?? 0,
         maxZoom: metadata.maxZoom?.round() ?? 18,
+        bounds: edges == null
+            ? null
+            : LatLngBounds(
+                LatLng(edges.bottom, edges.left),
+                LatLng(edges.top, edges.right),
+              ),
       );
     } on Exception catch (error) {
       debugPrint('Basemap $asset could not be opened: $error');

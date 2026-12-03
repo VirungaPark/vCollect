@@ -33,6 +33,7 @@ abstract final class AppStrings {
   static const youAreHere = 'You are here';
   static const lookingForPosition = 'Looking for your position…';
   static const notReadyYet = 'This is not ready yet.';
+  static const noCampaignMap = 'There is no campaign map on this phone yet.';
   static const locationOff = 'Turn on location to see where you are.';
   static const turnOnLocation = 'Turn on location';
 

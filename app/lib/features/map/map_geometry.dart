@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'basemap_source.dart';
 import 'data/sample_field.dart';
 
 /// The smallest box holding every corner of [fields], or null when there
@@ -9,6 +10,16 @@ LatLngBounds? boundsOf(Iterable<SampleField> fields) {
   final points = [for (final field in fields) ...field.ring];
   return points.isEmpty ? null : LatLngBounds.fromPoints(points);
 }
+
+/// The area Go to brings back into view: what the basemap covers, or the
+/// fields when the map file doesn't say. Null when there is neither.
+///
+/// The basemap comes first because it is the whole campaign map; fitting
+/// only the fields could leave mapped ground the agent needs off screen.
+LatLngBounds? campaignBoundsOf({
+  Basemap? basemap,
+  required Iterable<SampleField> fields,
+}) => basemap?.bounds ?? boundsOf(fields);
 
 /// Where to put a field's label: the average of its corners.
 ///

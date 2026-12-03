@@ -23,7 +23,10 @@ import 'widgets/zoom_buttons.dart';
 /// Map tab: the agent's position and fields on an offline map.
 ///
 /// A placeholder for Issue #13. Field walks, geofencing and topology
-/// checks build on it later; Layers and Go to are stubs until then.
+/// checks build on it later. Layers is a stub until then. Go to shows the
+/// whole campaign map for now, so an agent who panned away always has one
+/// tap back; it can offer more destinations once fields and farmers are
+/// real records.
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -32,6 +35,10 @@ class MapScreen extends StatefulWidget {
 
   /// Zoom levels allowed past the basemap's own, by enlarging its tiles.
   static const overZoom = 2;
+
+  // Shared by the first view and Go to, so returning to the campaign map
+  // frames it the way the agent first saw it.
+  static const _fitPadding = EdgeInsets.all(48);
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -161,6 +168,17 @@ class _MapScreenState extends State<MapScreen> {
     _mapController.move(position, _clampZoom(zoom));
   }
 
+  void _goToCampaignMap() {
+    final bounds = campaignBoundsOf(basemap: _basemap, fields: _fields);
+    if (bounds == null) {
+      _showMessage(AppStrings.noCampaignMap);
+      return;
+    }
+    _mapController.fitCamera(
+      CameraFit.bounds(bounds: bounds, padding: MapScreen._fitPadding),
+    );
+  }
+
   void _zoomBy(double delta) {
     final camera = _mapController.camera;
     // Without this, a tap at the limit does nothing and the agent can't
@@ -236,7 +254,7 @@ class _MapScreenState extends State<MapScreen> {
           MapControls(
             onMyPosition: _goToMyPosition,
             onLayers: () => _showMessage(AppStrings.notReadyYet),
-            onGoTo: () => _showMessage(AppStrings.notReadyYet),
+            onGoTo: _goToCampaignMap,
           ),
         ],
       ),
@@ -259,7 +277,7 @@ class _MapScreenState extends State<MapScreen> {
                 ? null
                 : CameraFit.bounds(
                     bounds: bounds,
-                    padding: const EdgeInsets.all(48),
+                    padding: MapScreen._fitPadding,
                   ),
             minZoom: _minZoom,
             maxZoom: _maxZoom,

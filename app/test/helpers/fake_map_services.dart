@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:vcollect/features/map/basemap_source.dart';
 import 'package:vcollect/features/map/data/sample_field.dart';
@@ -65,6 +67,33 @@ class NoBasemapSource implements BasemapSource {
   Future<Basemap?> load() async => null;
 }
 
+/// A basemap covering [sampleMapBounds], standing in for the MBTiles file,
+/// which widget tests can't open because SQLite needs the device.
+class FakeBasemapSource implements BasemapSource {
+  const FakeBasemapSource();
+
+  @override
+  Future<Basemap?> load() async => Basemap(
+    tileProvider: _BlankTileProvider(),
+    minZoom: 12,
+    maxZoom: 18,
+    bounds: sampleMapBounds,
+  );
+}
+
+/// Synthetic campaign map area, the same square around 0°N 0°E that
+/// `tool/generate_sample_mbtiles.py` writes, with both sample fields inside.
+final sampleMapBounds = LatLngBounds(
+  const LatLng(-0.009, -0.009),
+  const LatLng(0.009, 0.009),
+);
+
+class _BlankTileProvider extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(TileProvider.transparentImage);
+}
+
 class FakeFieldsSource implements FieldsSource {
   const FakeFieldsSource([this.fields = sampleFields]);
 
@@ -98,8 +127,12 @@ const sampleFields = [
   ),
 ];
 
-MapServices fakeMapServices({FakePositionSource? positions}) => MapServices(
+MapServices fakeMapServices({
+  FakePositionSource? positions,
+  BasemapSource basemap = const NoBasemapSource(),
+  FieldsSource fields = const FakeFieldsSource(),
+}) => MapServices(
   positions: positions ?? FakePositionSource(),
-  basemap: const NoBasemapSource(),
-  fields: const FakeFieldsSource(),
+  basemap: basemap,
+  fields: fields,
 );

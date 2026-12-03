@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:vcollect/features/map/basemap_source.dart';
+import 'package:vcollect/features/map/data/sample_field.dart';
 import 'package:vcollect/features/map/map_screen.dart';
 import 'package:vcollect/features/map/position_source.dart';
 import 'package:vcollect/features/map/widgets/zoom_buttons.dart';
@@ -14,12 +16,18 @@ import '../../helpers/pump_app.dart';
 Future<FakePositionSource> _pumpMap(
   WidgetTester tester, {
   LocationAccess access = LocationAccess.granted,
+  BasemapSource basemap = const NoBasemapSource(),
+  FieldsSource fields = const FakeFieldsSource(),
 }) async {
   final positions = FakePositionSource(access: access);
   await pumpScreen(
     tester,
     const MapScreen(),
-    mapServices: fakeMapServices(positions: positions),
+    mapServices: fakeMapServices(
+      positions: positions,
+      basemap: basemap,
+      fields: fields,
+    ),
   );
   return positions;
 }
@@ -233,18 +241,72 @@ void main() {
     });
   });
 
-  for (final stub in [AppStrings.layers, AppStrings.goTo]) {
-    testWidgets('$stub says it is not ready yet', (tester) async {
-      await _pumpMap(tester);
+  testWidgets('Layers says it is not ready yet', (tester) async {
+    await _pumpMap(tester);
 
-      await tester.tap(find.text(stub));
+    await tester.tap(find.text(AppStrings.layers));
+    await tester.pump();
+
+    expect(find.text(AppStrings.notReadyYet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _dismissSnackBar(tester);
+  });
+
+  group('Go to', () {
+    /// Moves the camera well away from the sample area, as a long pan
+    /// would.
+    Future<void> wanderOff(WidgetTester tester) async {
+      _controller(tester).move(const LatLng(0.5, 0.5), 16);
+      await tester.pump();
+    }
+
+    void expectAllInView(WidgetTester tester, Iterable<LatLng> points) {
+      final visible = _camera(tester).visibleBounds;
+      for (final point in points) {
+        expect(visible.contains(point), isTrue, reason: '$point');
+      }
+    }
+
+    testWidgets('brings the whole campaign map back into view', (tester) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+      await wanderOff(tester);
+      expect(
+        _camera(tester).visibleBounds.contains(const LatLng(0, 0)),
+        isFalse,
+      );
+
+      await tester.tap(find.text(AppStrings.goTo));
       await tester.pump();
 
-      expect(find.text(AppStrings.notReadyYet), findsOneWidget);
+      expectAllInView(tester, [
+        sampleMapBounds.southWest,
+        sampleMapBounds.northEast,
+      ]);
+    });
+
+    testWidgets('shows the fields when the map file has no area', (
+      tester,
+    ) async {
+      await _pumpMap(tester);
+      await wanderOff(tester);
+
+      await tester.tap(find.text(AppStrings.goTo));
+      await tester.pump();
+
+      expectAllInView(tester, [for (final f in sampleFields) ...f.ring]);
+    });
+
+    testWidgets('says so when there is no campaign map at all', (tester) async {
+      await _pumpMap(tester, fields: const FakeFieldsSource([]));
+
+      await tester.tap(find.text(AppStrings.goTo));
+      await tester.pump();
+
+      expect(find.text(AppStrings.noCampaignMap), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _dismissSnackBar(tester);
     });
-  }
+  });
 
   group('when location is refused', () {
     testWidgets('a card explains how to turn it on', (tester) async {
