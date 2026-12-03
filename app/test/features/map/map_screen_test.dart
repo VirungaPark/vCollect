@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:vcollect/features/map/map_screen.dart';
 import 'package:vcollect/features/map/position_source.dart';
+import 'package:vcollect/features/map/widgets/zoom_buttons.dart';
 import 'package:vcollect/strings.dart';
 
 import '../../helpers/fake_map_services.dart';
@@ -23,8 +24,29 @@ Future<FakePositionSource> _pumpMap(
   return positions;
 }
 
-MapCamera _camera(WidgetTester tester) =>
-    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera;
+MapController _controller(WidgetTester tester) =>
+    tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+
+MapCamera _camera(WidgetTester tester) => _controller(tester).camera;
+
+ZoomButtons _zoomButtons(WidgetTester tester) =>
+    tester.widget<ZoomButtons>(find.byType(ZoomButtons));
+
+/// Taps the zoom button with [tooltip] until the zoom stops changing, so
+/// the test needn't know where the limit is. Stops before a tap at the
+/// limit, which would show a message.
+Future<void> _tapUntilStill(WidgetTester tester, String tooltip) async {
+  for (var i = 0; i < 40; i++) {
+    final buttons = _zoomButtons(tester);
+    final canMove = tooltip == AppStrings.zoomIn
+        ? buttons.canZoomIn
+        : buttons.canZoomOut;
+    if (!canMove) return;
+    await tester.tap(find.byTooltip(tooltip));
+    await tester.pump();
+  }
+  fail('$tooltip never reached a limit');
+}
 
 Marker? _positionMarker(WidgetTester tester) => tester
     .widget<MarkerLayer>(find.byType(MarkerLayer))
@@ -123,7 +145,7 @@ void main() {
     await _dismissSnackBar(tester);
   });
 
-  testWidgets('+ and - zoom one step and stop at the limits', (tester) async {
+  testWidgets('+ and - zoom one step', (tester) async {
     await _pumpMap(tester);
     final start = _camera(tester).zoom;
 
@@ -134,25 +156,81 @@ void main() {
     await tester.tap(find.byTooltip(AppStrings.zoomOut));
     await tester.pump();
     expect(_camera(tester).zoom, closeTo(start, 1e-9));
+  });
 
-    for (var i = 0; i < 30; i++) {
+  group('at a zoom limit', () {
+    testWidgets('- stops, dims, and says the map is fully zoomed out', (
+      tester,
+    ) async {
+      await _pumpMap(tester);
+      expect(_zoomButtons(tester).canZoomOut, isTrue);
+
+      await _tapUntilStill(tester, AppStrings.zoomOut);
+      final min = _camera(tester).zoom;
+      expect(_zoomButtons(tester).canZoomOut, isFalse);
+      expect(_zoomButtons(tester).canZoomIn, isTrue);
+
       await tester.tap(find.byTooltip(AppStrings.zoomOut));
       await tester.pump();
-    }
-    final min = _camera(tester).zoom;
-    await tester.tap(find.byTooltip(AppStrings.zoomOut));
-    await tester.pump();
-    expect(_camera(tester).zoom, min);
 
-    for (var i = 0; i < 30; i++) {
+      expect(_camera(tester).zoom, min);
+      expect(find.text(AppStrings.zoomOutLimit), findsOneWidget);
+      await _dismissSnackBar(tester);
+    });
+
+    testWidgets('+ stops, dims, and says the map is fully zoomed in', (
+      tester,
+    ) async {
+      await _pumpMap(tester);
+      expect(_zoomButtons(tester).canZoomIn, isTrue);
+
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      final max = _camera(tester).zoom;
+      expect(_zoomButtons(tester).canZoomIn, isFalse);
+      expect(_zoomButtons(tester).canZoomOut, isTrue);
+
       await tester.tap(find.byTooltip(AppStrings.zoomIn));
       await tester.pump();
-    }
-    final max = _camera(tester).zoom;
-    await tester.tap(find.byTooltip(AppStrings.zoomIn));
-    await tester.pump();
-    expect(_camera(tester).zoom, max);
-    expect(max, greaterThan(min));
+
+      expect(_camera(tester).zoom, max);
+      expect(find.text(AppStrings.zoomInLimit), findsOneWidget);
+      await _dismissSnackBar(tester);
+    });
+
+    testWidgets('pinching to the limit dims the button too', (tester) async {
+      await _pumpMap(tester);
+      final controller = _controller(tester);
+
+      // A move through the controller raises the same camera event as a
+      // pinch, without simulating two fingers.
+      controller.move(controller.camera.center, 100);
+      await tester.pump();
+      expect(_zoomButtons(tester).canZoomIn, isFalse);
+
+      controller.move(controller.camera.center, 0);
+      await tester.pump();
+      expect(_zoomButtons(tester).canZoomIn, isTrue);
+      expect(_zoomButtons(tester).canZoomOut, isFalse);
+    });
+
+    testWidgets('a step that would pass the limit lands on it', (tester) async {
+      await _pumpMap(tester);
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      final max = _camera(tester).zoom;
+      final controller = _controller(tester);
+
+      // Half a level short of the limit, as a pinch can leave it.
+      controller.move(controller.camera.center, max - 0.5);
+      await tester.pump();
+      expect(_zoomButtons(tester).canZoomIn, isTrue);
+
+      await tester.tap(find.byTooltip(AppStrings.zoomIn));
+      await tester.pump();
+
+      expect(_camera(tester).zoom, max);
+      expect(_zoomButtons(tester).canZoomIn, isFalse);
+      expect(find.text(AppStrings.zoomInLimit), findsNothing);
+    });
   });
 
   for (final stub in [AppStrings.layers, AppStrings.goTo]) {

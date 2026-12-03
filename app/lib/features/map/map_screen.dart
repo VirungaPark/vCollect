@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -49,6 +50,9 @@ class _MapScreenState extends State<MapScreen> {
   LocationAccess? _access;
   LatLng? _position;
   StreamSubscription<LatLng>? _positionSub;
+
+  bool _atMinZoom = false;
+  bool _atMaxZoom = false;
 
   @override
   void initState() {
@@ -159,13 +163,54 @@ class _MapScreenState extends State<MapScreen> {
 
   void _zoomBy(double delta) {
     final camera = _mapController.camera;
+    // Without this, a tap at the limit does nothing and the agent can't
+    // tell whether the button or the map is broken.
+    if (delta > 0 && _isAtMaxZoom(camera.zoom)) {
+      _showMessage(AppStrings.zoomInLimit);
+      return;
+    }
+    if (delta < 0 && _isAtMinZoom(camera.zoom)) {
+      _showMessage(AppStrings.zoomOutLimit);
+      return;
+    }
     _mapController.move(camera.center, _clampZoom(camera.zoom + delta));
+  }
+
+  // Every camera change ends up here, buttons and pinch alike, so the
+  // buttons dim whichever way the agent reached a limit. Rebuild only
+  // when a limit flag flips: this runs on every frame of a pan.
+  void _onCameraChanged(MapCamera camera, bool hasGesture) {
+    final atMin = _isAtMinZoom(camera.zoom);
+    final atMax = _isAtMaxZoom(camera.zoom);
+    if (atMin == _atMinZoom && atMax == _atMaxZoom) return;
+    void update() {
+      if (!mounted) return;
+      setState(() {
+        _atMinZoom = atMin;
+        _atMaxZoom = atMax;
+      });
+    }
+
+    // The first camera fit happens while the map lays out, when
+    // setState is not allowed, so wait for the frame to finish then.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => update());
+    } else {
+      update();
+    }
   }
 
   double get _minZoom => _basemap?.minZoom.toDouble() ?? 3;
   double get _maxZoom =>
       (_basemap?.maxZoom ?? 18).toDouble() + MapScreen.overZoom;
   double _clampZoom(double zoom) => zoom.clamp(_minZoom, _maxZoom);
+
+  // A pinch stops on fractional zooms that can land a hair short of the
+  // limit, which should still count as being there.
+  static const _zoomTolerance = 1e-6;
+  bool _isAtMinZoom(double zoom) => zoom <= _minZoom + _zoomTolerance;
+  bool _isAtMaxZoom(double zoom) => zoom >= _maxZoom - _zoomTolerance;
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +263,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
             minZoom: _minZoom,
             maxZoom: _maxZoom,
+            onPositionChanged: _onCameraChanged,
             backgroundColor: AppColors.page,
             // North stays up; a turned map confuses first-time users.
             interactionOptions: const InteractionOptions(
@@ -279,6 +325,8 @@ class _MapScreenState extends State<MapScreen> {
           right: AppSpacing.pageMargin,
           bottom: AppSpacing.pageMargin,
           child: ZoomButtons(
+            canZoomIn: !_atMaxZoom,
+            canZoomOut: !_atMinZoom,
             onZoomIn: () => _zoomBy(1),
             onZoomOut: () => _zoomBy(-1),
           ),
