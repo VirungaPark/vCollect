@@ -67,17 +67,20 @@ class NoBasemapSource implements BasemapSource {
   Future<Basemap?> load() async => null;
 }
 
-/// A basemap covering [sampleMapBounds], standing in for the MBTiles file,
-/// which widget tests can't open because SQLite needs the device.
+/// A basemap covering [bounds] ([sampleMapBounds] by default), standing in
+/// for the MBTiles file, which widget tests can't open because SQLite needs
+/// the device.
 class FakeBasemapSource implements BasemapSource {
-  const FakeBasemapSource();
+  const FakeBasemapSource({this.bounds});
+
+  final LatLngBounds? bounds;
 
   @override
   Future<Basemap?> load() async => Basemap(
     tileProvider: _BlankTileProvider(),
     minZoom: 12,
     maxZoom: 18,
-    bounds: sampleMapBounds,
+    bounds: bounds ?? sampleMapBounds,
   );
 }
 

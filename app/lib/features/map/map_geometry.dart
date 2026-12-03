@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -20,6 +23,67 @@ LatLngBounds? campaignBoundsOf({
   Basemap? basemap,
   required Iterable<SampleField> fields,
 }) => basemap?.bounds ?? boundsOf(fields);
+
+/// Lets the camera go past the edge of [bounds] until the map fills only
+/// [keep] of the screen's width or height, and no further.
+@immutable
+class KeepMapInView extends CameraConstraint {
+  const KeepMapInView({required this.bounds, required this.keep});
+
+  final LatLngBounds bounds;
+
+  /// Share of the screen, from 0 to 0.5, the map keeps at the limit.
+  final double keep;
+
+  @override
+  MapCamera constrain(MapCamera camera) {
+    final size = camera.size;
+    // Before the first layout the camera has no real size to measure by.
+    if (size.width <= 0 || size.height <= 0) return camera;
+
+    final sw = camera.projectAtZoom(bounds.southWest);
+    final ne = camera.projectAtZoom(bounds.northEast);
+    final slackX = size.width * (0.5 - keep);
+    final slackY = size.height * (0.5 - keep);
+    final center = camera.projectAtZoom(camera.center);
+    final clamped = Offset(
+      center.dx.clamp(
+        math.min(sw.dx, ne.dx) - slackX,
+        math.max(sw.dx, ne.dx) + slackX,
+      ),
+      center.dy.clamp(
+        math.min(sw.dy, ne.dy) - slackY,
+        math.max(sw.dy, ne.dy) + slackY,
+      ),
+    );
+    if (clamped == center) return camera;
+    return camera.withPosition(center: camera.unprojectAtZoom(clamped));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is KeepMapInView && other.bounds == bounds && other.keep == keep;
+
+  @override
+  int get hashCode => Object.hash(bounds, keep);
+}
+
+/// The outer edge of the cover drawn past the edge of [map]: everything in
+/// [view], with a view's width and height to spare on every side. Sized from the view, not the whole world
+LatLngBounds edgeCoverAround(LatLngBounds map, {required LatLngBounds view}) {
+  final spareLat = view.north - view.south;
+  final spareLon = view.east - view.west;
+  return LatLngBounds(
+    LatLng(
+      math.max(-90, math.min(map.south, view.south) - spareLat),
+      math.max(-180, math.min(map.west, view.west) - spareLon),
+    ),
+    LatLng(
+      math.min(90, math.max(map.north, view.north) + spareLat),
+      math.min(180, math.max(map.east, view.east) + spareLon),
+    ),
+  );
+}
 
 /// Where to put a field's label: the average of its corners.
 ///

@@ -17,6 +17,7 @@ import 'map_geometry.dart';
 import 'map_services.dart';
 import 'position_source.dart';
 import 'widgets/map_controls.dart';
+import 'widgets/map_message.dart';
 import 'widgets/position_marker.dart';
 import 'widgets/zoom_buttons.dart';
 
@@ -35,6 +36,10 @@ class MapScreen extends StatefulWidget {
 
   /// Zoom levels allowed past the basemap's own, by enlarging its tiles.
   static const overZoom = 2;
+
+  /// The least share of the screen's width and height the campaign map
+  /// keeps when panned to its edge (all of the map, when it is smaller).
+  static const minMapOnScreen = 0.25;
 
   // Shared by the first view and Go to, so returning to the campaign map
   // frames it the way the agent first saw it.
@@ -60,6 +65,16 @@ class _MapScreenState extends State<MapScreen> {
 
   bool _atMinZoom = false;
   bool _atMaxZoom = false;
+
+  String? _message;
+  Timer? _messageTimer;
+
+  /// The marker box a field label is drawn in; a longer label shrinks to
+  /// fit it.
+  static const _fieldLabelBox = Size(200, 40);
+
+  /// How long a map message stays up; about as long as a snack bar.
+  static const _messageDuration = Duration(seconds: 4);
 
   @override
   void initState() {
@@ -92,6 +107,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _lifecycle.dispose();
     _positionSub?.cancel();
+    _messageTimer?.cancel();
     _mapController.dispose();
     super.dispose();
   }
@@ -148,10 +164,14 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  // A new message replaces the current one and restarts the clock, so
+  // repeated taps never queue up a backlog of stale messages.
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    _messageTimer?.cancel();
+    setState(() => _message = message);
+    _messageTimer = Timer(_messageDuration, () {
+      if (mounted) setState(() => _message = null);
+    });
   }
 
   void _goToMyPosition() {
@@ -257,7 +277,21 @@ class _MapScreenState extends State<MapScreen> {
       ),
       body: Column(
         children: [
-          Expanded(child: _loaded ? _buildMap() : const SizedBox.expand()),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: _loaded ? _buildMap() : const SizedBox.expand(),
+                ),
+                Positioned(
+                  left: AppSpacing.pageMargin,
+                  right: AppSpacing.pageMargin,
+                  bottom: AppSpacing.pageMargin,
+                  child: _buildBottomOverlay(),
+                ),
+              ],
+            ),
+          ),
           MapControls(
             onMyPosition: _goToMyPosition,
             onLayers: () => _showMessage(AppStrings.notReadyYet),
@@ -290,11 +324,15 @@ class _MapScreenState extends State<MapScreen> {
             minZoom: _minZoom,
             maxZoom: _maxZoom,
             // The offline map covers only the campaign, and on a real phone
-            // a hard pan carried the view off it with no way back. Keeping
-            // the center on the map leaves part of it always on screen.
+            // a hard pan carried the view off it with no way back. Part of
+            // the map now always stays on screen, while its edge can still
+            // be brought well into view at any zoom.
             cameraConstraint: campaign == null
                 ? const CameraConstraint.unconstrained()
-                : CameraConstraint.containCenter(bounds: campaign),
+                : KeepMapInView(
+                    bounds: campaign,
+                    keep: MapScreen.minMapOnScreen,
+                  ),
             onPositionChanged: _onCameraChanged,
             // The sample tiles' ground is the page color, so past the edge
             // of the map looked exactly like the map, and the agent couldn't
@@ -315,6 +353,30 @@ class _MapScreenState extends State<MapScreen> {
                 minNativeZoom: basemap.minZoom,
                 maxNativeZoom: basemap.maxZoom,
               ),
+            if (basemap?.bounds case final mapped?)
+              // Tiles are whole squares, so they reach past the bounds the
+              // file records. Zoomed in, that overhang filled the screen
+              // where the camera stops, so the agent hit a limit with map
+              // still showing, as if their view were cut short. Covering it
+              // makes the map visibly end where the camera stops.
+              Builder(
+                builder: (context) => PolygonLayer(
+                  polygons: [
+                    Polygon(
+                      points: _corners(
+                        edgeCoverAround(
+                          mapped,
+                          view: MapCamera.of(context).visibleBounds,
+                        ),
+                      ),
+                      holePointsList: [_corners(mapped)],
+                      color: AppColors.navyTint,
+                      borderColor: AppColors.graphite,
+                      borderStrokeWidth: 2,
+                    ),
+                  ],
+                ),
+              ),
             PolygonLayer(
               polygons: [
                 for (final field in _fields)
@@ -332,24 +394,39 @@ class _MapScreenState extends State<MapScreen> {
                   if (field.name case final name?)
                     Marker(
                       point: labelPointOf(field.ring),
-                      width: 200,
-                      height: 40,
+                      width: _fieldLabelBox.width,
+                      height: _fieldLabelBox.height,
                       child: Center(
                         child: MapLabelPill(
                           text: AppStrings.fieldLabel(name, field.crop),
                         ),
                       ),
                     ),
-                if (position != null)
-                  Marker(
-                    key: const ValueKey('position'),
-                    point: position,
-                    width: PositionMarker.size.width,
-                    height: PositionMarker.size.height,
-                    child: const PositionMarker(),
-                  ),
               ],
             ),
+            // A layer of its own, built from the live camera, because
+            // whether the pill collides with a field label changes as the
+            // agent zooms.
+            if (position != null)
+              Builder(
+                builder: (context) => MarkerLayer(
+                  markers: [
+                    Marker(
+                      key: const ValueKey('position'),
+                      point: position,
+                      width: PositionMarker.size.width,
+                      height: PositionMarker.size.height,
+                      child: PositionMarker(
+                        showLabel: !_positionLabelCoversField(
+                          context,
+                          MapCamera.of(context),
+                          position,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
         if (access != null && access != LocationAccess.granted)
@@ -359,15 +436,87 @@ class _MapScreenState extends State<MapScreen> {
             right: AppSpacing.pageMargin,
             child: _LocationOffCard(onTurnOn: _turnOnLocation),
           ),
-        Positioned(
-          right: AppSpacing.pageMargin,
-          bottom: AppSpacing.pageMargin,
-          child: ZoomButtons(
+      ],
+    );
+  }
+
+  static List<LatLng> _corners(LatLngBounds box) => [
+    box.southWest,
+    box.northWest,
+    box.northEast,
+    box.southEast,
+  ];
+
+  // The "You are here" pill sat on top of field labels, hiding the field
+  // names the agent finds their way by. The dot alone still marks the
+  // position, so the pill gives way whenever it would cover a label.
+  bool _positionLabelCoversField(
+    BuildContext context,
+    MapCamera camera,
+    LatLng position,
+  ) {
+    final pill = PositionMarker.labelRect(
+      camera.projectAtZoom(position),
+      MapLabelPill.sizeFor(
+        context,
+        AppStrings.youAreHere,
+        box: PositionMarker.size,
+      ),
+    );
+    for (final field in _fields) {
+      final name = field.name;
+      if (name == null) continue;
+      final label = MapLabelPill.sizeFor(
+        context,
+        AppStrings.fieldLabel(name, field.crop),
+        box: _fieldLabelBox,
+      );
+      final rect = Rect.fromCenter(
+        center: camera.projectAtZoom(labelPointOf(field.ring)),
+        width: label.width,
+        height: label.height,
+      );
+      // A small gap too, so two pills never sit flush and read as one.
+      if (pill.inflate(AppSpacing.s4).overlaps(rect)) return true;
+    }
+    return false;
+  }
+
+  // The zoom buttons and the message share one column so a message always
+  // sits under the buttons and above the bottom sheet, and never covers a
+  // button.
+  Widget _buildBottomOverlay() {
+    final message = _message;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (_loaded)
+          ZoomButtons(
             canZoomIn: !_atMaxZoom,
             canZoomOut: !_atMinZoom,
             onZoomIn: () => _zoomBy(1),
             onZoomOut: () => _zoomBy(-1),
           ),
+        const SizedBox(height: AppSpacing.s12),
+        Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            // Sizes the reserved room to one line at the current text
+            // size; never seen, read aloud or tapped.
+            const Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: MapMessage(text: ' '),
+            ),
+            if (message != null)
+              SizedBox(
+                width: double.infinity,
+                child: MapMessage(text: message),
+              ),
+          ],
         ),
       ],
     );

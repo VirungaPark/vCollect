@@ -28,8 +28,8 @@ abstract final class AppStrings {
   static const goTo = 'Go to';
   static const zoomIn = 'Zoom in';
   static const zoomOut = 'Zoom out';
-  static const zoomInLimit = 'This is as close as the map goes.';
-  static const zoomOutLimit = 'This is as far out as the map goes.';
+  static const zoomInLimit = 'Max zoom reached';
+  static const zoomOutLimit = 'Min zoom reached';
   static const youAreHere = 'You are here';
   static const lookingForPosition = 'Looking for your position…';
   static const notReadyYet = 'This is not ready yet.';

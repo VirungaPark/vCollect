@@ -178,16 +178,10 @@ The Map tab shows the agent's position and their fields on an offline map (Issue
 | `position_source.dart` | Location access and positions from the phone's GPS. An external receiver can implement the same interface later |
 | `basemap_source.dart` | Opens an MBTiles file. If the file can't be opened, the map shows a plain background instead of failing |
 | `data/sample_field.dart` | Reads field outlines from GeoJSON |
-| `map_geometry.dart` | The starting view, the campaign area Go to returns to, and where field labels go |
-| `widgets/` | The position marker, zoom buttons and bottom controls |
+| `map_geometry.dart` | The starting view, the campaign area Go to returns to, the pan limit, the cover past the map's edge, and where field labels go |
+| `widgets/` | The position marker, zoom buttons, bottom controls and map messages |
 
 The location prompt appears the first time the Map tab opens, not at launch, and position updates pause while another tab is open.
-
-The map keeps the agent oriented:
-
-- **The campaign map can't be lost.** The center of the view stays on the campaign area, so part of the map is always on screen. Past the map's edge the background has its own tint, so the agent can see where the map ends.
-- **My position outside the campaign area** says "You are outside the campaign map." instead of moving. During desk testing a real GPS fix is far from the sample map, so expect this message.
-- **Zoom limits are visible.** At the closest or farthest zoom, the matching zoom button fades. It still responds to a tap, which explains why the map didn't move. Pinch zooming fades the buttons too.
 
 **Sample data.** `app/assets/map/sample.mbtiles` and `sample_fields.geojson` are synthetic. They show no real place: plain tiles and two regular shapes around 0°N 0°E. To change the tiles, edit and rerun the generator from the repository root. It needs only Python's standard library and gives the same file on every run:
 

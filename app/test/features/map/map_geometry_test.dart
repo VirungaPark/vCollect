@@ -64,6 +64,86 @@ void main() {
     });
   });
 
+  group('KeepMapInView', () {
+    final map = LatLngBounds(
+      const LatLng(-0.01, -0.01),
+      const LatLng(0.01, 0.01),
+    );
+    final constraint = KeepMapInView(bounds: map, keep: 0.25);
+
+    MapCamera cameraAt(LatLng center, {double zoom = 17}) => MapCamera(
+      crs: const Epsg3857(),
+      center: center,
+      zoom: zoom,
+      rotation: 0,
+      nonRotatedSize: const Size(400, 800),
+    );
+
+    test('leaves a camera over the map where it is', () {
+      final camera = cameraAt(const LatLng(0.005, -0.005));
+      expect(constraint.constrain(camera), same(camera));
+    });
+
+    test('lets the edge come past the middle of the screen', () {
+      // Centered on the east edge: half the screen is past the map.
+      final camera = cameraAt(const LatLng(0, 0.01));
+      expect(constraint.constrain(camera), same(camera));
+    });
+
+    test('stops when the map fills only the kept share', () {
+      final constrained = constraint.constrain(cameraAt(const LatLng(0, 5)));
+      final view = constrained.visibleBounds;
+      final share = (map.east - view.west) / (view.east - view.west);
+      expect(share, closeTo(0.25, 0.01));
+      expect(constrained.center.latitude, closeTo(0, 1e-9));
+    });
+
+    test('keeps the whole map on screen when it is smaller than the share', () {
+      final constrained = constraint.constrain(
+        cameraAt(const LatLng(-5, -5), zoom: 12),
+      );
+      final view = constrained.visibleBounds;
+      expect(view.containsBounds(map), isTrue);
+    });
+  });
+
+  group('edgeCoverAround', () {
+    final map = LatLngBounds(const LatLng(-1, -1), const LatLng(1, 1));
+
+    test('reaches a view past the map with room to spare', () {
+      final view = LatLngBounds(const LatLng(0, 0.5), const LatLng(0.2, 1.5));
+      final cover = edgeCoverAround(map, view: view);
+
+      expect(cover.containsBounds(map), isTrue);
+      expect(cover.containsBounds(view), isTrue);
+      expect(cover.east, closeTo(1.5 + 1, 1e-9));
+      expect(cover.north, closeTo(1 + 0.2, 1e-9));
+    });
+
+    // A world-sized shape stopped drawing when zoomed in, so the cover
+    // must shrink with the view.
+    test('stays close to the map when zoomed in', () {
+      final view = LatLngBounds(
+        const LatLng(0.999, 0.999),
+        const LatLng(1.0005, 1.0005),
+      );
+      final cover = edgeCoverAround(map, view: view);
+
+      expect(cover.east - map.east, lessThan(0.01));
+      expect(cover.north - map.north, lessThan(0.01));
+    });
+
+    test('never runs past the edge of the world', () {
+      final view = LatLngBounds(const LatLng(-80, -170), const LatLng(80, 170));
+      final cover = edgeCoverAround(map, view: view);
+
+      expect(cover.south, -90);
+      expect(cover.west, -180);
+      expect(cover.north, 90);
+      expect(cover.east, 180);
+    });
+  });
+
   test('labelPointOf averages the corners', () {
     final point = labelPointOf(const [
       LatLng(0, 0),

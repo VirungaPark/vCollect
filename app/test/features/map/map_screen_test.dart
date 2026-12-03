@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:vcollect/features/map/basemap_source.dart';
 import 'package:vcollect/features/map/data/sample_field.dart';
+import 'package:vcollect/features/map/map_geometry.dart';
 import 'package:vcollect/features/map/map_screen.dart';
 import 'package:vcollect/features/map/position_source.dart';
+import 'package:vcollect/features/map/widgets/map_controls.dart';
+import 'package:vcollect/features/map/widgets/map_message.dart';
 import 'package:vcollect/features/map/widgets/zoom_buttons.dart';
 import 'package:vcollect/strings.dart';
 import 'package:vcollect/theme/app_colors.dart';
@@ -58,13 +63,19 @@ Future<void> _tapUntilStill(WidgetTester tester, String tooltip) async {
 }
 
 Marker? _positionMarker(WidgetTester tester) => tester
-    .widget<MarkerLayer>(find.byType(MarkerLayer))
-    .markers
+    .widgetList<MarkerLayer>(find.byType(MarkerLayer))
+    .expand((layer) => layer.markers)
     .where((marker) => marker.key == const ValueKey('position'))
     .firstOrNull;
 
-/// Lets a snack bar run out, so no timer is left when the test ends.
-Future<void> _dismissSnackBar(WidgetTester tester) async {
+/// The map message on screen, leaving out the invisible one that keeps
+/// room for it.
+final _shownMessage = find.byWidgetPredicate(
+  (widget) => widget is MapMessage && widget.text.trim().isNotEmpty,
+);
+
+/// Lets a map message run out, so no timer is left when the test ends.
+Future<void> _waitForMessageToClear(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();
 }
@@ -115,16 +126,83 @@ void main() {
     expect(_positionMarker(tester), isNull);
     expect(find.text(AppStrings.youAreHere), findsNothing);
 
-    positions.emit(const LatLng(0.002, 0.002));
+    // Between the two fields, clear of both labels.
+    positions.emit(const LatLng(0, 0));
     await tester.pump();
 
-    expect(_positionMarker(tester)?.point, const LatLng(0.002, 0.002));
+    expect(_positionMarker(tester)?.point, const LatLng(0, 0));
     expect(find.text(AppStrings.youAreHere), findsOneWidget);
 
-    positions.emit(const LatLng(0.0021, 0.0025));
+    positions.emit(const LatLng(0.0003, -0.0002));
     await tester.pump();
 
-    expect(_positionMarker(tester)?.point, const LatLng(0.0021, 0.0025));
+    expect(_positionMarker(tester)?.point, const LatLng(0.0003, -0.0002));
+  });
+
+  // The pill under the dot used to sit on top of field labels, hiding the
+  // field names the agent navigates by.
+  group('the You are here label', () {
+    /// Puts the agent just above Field 1's label, so that at the current
+    /// zoom the pill under the dot lands right on the field label.
+    Future<void> standOnFieldLabel(
+      WidgetTester tester,
+      FakePositionSource positions,
+    ) async {
+      final camera = _camera(tester);
+      final label = camera.latLngToScreenOffset(
+        labelPointOf(sampleFields.first.ring),
+      );
+      // The pill's center sits this far below the dot.
+      const pillBelowDot = 47.0;
+      positions.emit(
+        camera.screenOffsetToLatLng(label - const Offset(0, pillBelowDot)),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('hides rather than cover a field label', (tester) async {
+      final positions = await _pumpMap(tester);
+
+      await standOnFieldLabel(tester, positions);
+
+      expect(_positionMarker(tester), isNotNull);
+      expect(find.text(AppStrings.youAreHere), findsNothing);
+      expect(find.text('Field 1 (Cocoa)'), findsOneWidget);
+    });
+
+    testWidgets('screen readers still hear it when it is hidden', (
+      tester,
+    ) async {
+      final positions = await _pumpMap(tester);
+
+      await standOnFieldLabel(tester, positions);
+
+      // Map labels reach screen readers merged into one, so look for the
+      // words inside it.
+      expect(
+        find.bySemanticsLabel(RegExp(AppStrings.youAreHere)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('comes back once zooming in moves the labels apart', (
+      tester,
+    ) async {
+      final positions = await _pumpMap(tester);
+      await standOnFieldLabel(tester, positions);
+      expect(find.text(AppStrings.youAreHere), findsNothing);
+
+      // Zoom in around the label, as a pinch there would, so both labels
+      // stay on screen.
+      final controller = _controller(tester);
+      controller.move(
+        labelPointOf(sampleFields.first.ring),
+        controller.camera.zoom + 2,
+      );
+      await tester.pump();
+
+      expect(find.text(AppStrings.youAreHere), findsOneWidget);
+    });
   });
 
   testWidgets('My position brings the map back to the agent', (tester) async {
@@ -151,7 +229,7 @@ void main() {
     await tester.pump();
 
     expect(find.text(AppStrings.lookingForPosition), findsOneWidget);
-    await _dismissSnackBar(tester);
+    await _waitForMessageToClear(tester);
   });
 
   testWidgets('+ and - zoom one step', (tester) async {
@@ -184,7 +262,7 @@ void main() {
 
       expect(_camera(tester).zoom, min);
       expect(find.text(AppStrings.zoomOutLimit), findsOneWidget);
-      await _dismissSnackBar(tester);
+      await _waitForMessageToClear(tester);
     });
 
     testWidgets('+ stops, dims, and says the map is fully zoomed in', (
@@ -203,7 +281,7 @@ void main() {
 
       expect(_camera(tester).zoom, max);
       expect(find.text(AppStrings.zoomInLimit), findsOneWidget);
-      await _dismissSnackBar(tester);
+      await _waitForMessageToClear(tester);
     });
 
     testWidgets('pinching to the limit dims the button too', (tester) async {
@@ -250,7 +328,7 @@ void main() {
 
     expect(find.text(AppStrings.notReadyYet), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await _dismissSnackBar(tester);
+    await _waitForMessageToClear(tester);
   });
 
   group('Go to', () {
@@ -314,7 +392,7 @@ void main() {
 
       expect(find.text(AppStrings.noCampaignMap), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await _dismissSnackBar(tester);
+      await _waitForMessageToClear(tester);
     });
   });
 
@@ -322,8 +400,128 @@ void main() {
   // campaign map, the plain background looked the same as the map's own
   // ground, and the map seemed to have disappeared.
   group('the campaign map stays in reach', () {
-    bool centerOnMap(WidgetTester tester) =>
-        sampleMapBounds.contains(_camera(tester).center);
+    /// Checks that, across and down the screen, the campaign map fills at
+    /// least [MapScreen.minMapOnScreen] of the view, or all of the map when
+    /// it is smaller than that.
+    void expectMapInView(WidgetTester tester, {String? reason}) {
+      final camera = _camera(tester);
+      final view = camera.visibleBounds;
+      final map = sampleMapBounds;
+      // The map rounds the view to whole pixels, so allow two of them.
+      final slackAcross = 2 * (view.east - view.west) / camera.size.width;
+      final slackDown = 2 * (view.north - view.south) / camera.size.height;
+      final across =
+          math.min(view.east, map.east) - math.max(view.west, map.west);
+      final down =
+          math.min(view.north, map.north) - math.max(view.south, map.south);
+      final needAcross = math.min(
+        MapScreen.minMapOnScreen * (view.east - view.west),
+        map.east - map.west,
+      );
+      final needDown = math.min(
+        MapScreen.minMapOnScreen * (view.north - view.south),
+        map.north - map.south,
+      );
+      expect(
+        across,
+        greaterThanOrEqualTo(needAcross - slackAcross),
+        reason: reason,
+      );
+      expect(down, greaterThanOrEqualTo(needDown - slackDown), reason: reason);
+    }
+
+    // The first limit stopped the view's center at the map's edge. Zoomed
+    // in, that halted the agent while map ground was still on screen past
+    // it, so they couldn't see where the campaign map ends.
+    testWidgets('zoomed in, a drag brings the map edge well into view', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+
+      for (var i = 0; i < 80; i++) {
+        await tester.drag(find.byType(FlutterMap), const Offset(-300, 0));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      // Past the east edge, all but the kept share of the screen is beyond
+      // the map, so the edge sits near the left of the view.
+      final view = _camera(tester).visibleBounds;
+      final mapShare =
+          (sampleMapBounds.east - view.west) / (view.east - view.west);
+      expect(mapShare, closeTo(MapScreen.minMapOnScreen, 0.01));
+    });
+
+    // How far the agent can pan must depend on the campaign's size, never
+    // on how far they have zoomed in.
+    testWidgets('zoomed all the way in, a large campaign can be crossed', (
+      tester,
+    ) async {
+      final campaign = LatLngBounds(
+        const LatLng(-0.1, -0.1),
+        const LatLng(0.1, 0.1),
+      );
+      await _pumpMap(tester, basemap: FakeBasemapSource(bounds: campaign));
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      final screensAcross =
+          (campaign.east - campaign.west) /
+          (_camera(tester).visibleBounds.east -
+              _camera(tester).visibleBounds.west);
+      expect(screensAcross, greaterThan(100));
+
+      for (var i = 0; i < 100; i++) {
+        final before = _camera(tester).center;
+        await tester.drag(find.byType(FlutterMap), const Offset(-20000, 0));
+        await tester.pump();
+        if (_camera(tester).center == before) break;
+      }
+      await tester.pumpAndSettle();
+
+      final view = _camera(tester).visibleBounds;
+      final mapShare = (campaign.east - view.west) / (view.east - view.west);
+      expect(mapShare, closeTo(MapScreen.minMapOnScreen, 0.01));
+    });
+
+    // Tiles are whole squares, so they reach past the bounds the file
+    // records. Zoomed in, that overhang was wider than the room left past
+    // the edge, so the agent stopped with map ground still filling the
+    // screen, as if the view were cut short.
+    testWidgets('ground past the recorded edge is covered at every zoom', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+
+      void expectEdgeCovered(String reason) {
+        final cover = tester
+            .widgetList<PolygonLayer>(find.byType(PolygonLayer))
+            .expand((layer) => layer.polygons)
+            .where((polygon) => polygon.holePointsList?.length == 1)
+            .single;
+        final hole = LatLngBounds.fromPoints(cover.holePointsList!.single);
+        final outside = LatLngBounds.fromPoints(cover.points);
+        expect(hole, sampleMapBounds, reason: reason);
+        expect(cover.color, AppColors.navyTint, reason: reason);
+        expect(
+          outside.containsBounds(_camera(tester).visibleBounds),
+          isTrue,
+          reason: reason,
+        );
+      }
+
+      expectEdgeCovered('at the starting view');
+
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      for (var i = 0; i < 80; i++) {
+        await tester.drag(find.byType(FlutterMap), const Offset(-300, -300));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expectEdgeCovered('zoomed in at the corner of the map');
+
+      await _tapUntilStill(tester, AppStrings.zoomOut);
+      expectEdgeCovered('zoomed out');
+    });
 
     testWidgets('long drags in every direction stop at the map edge', (
       tester,
@@ -341,7 +539,7 @@ void main() {
       ]) {
         await tester.drag(map, drag);
         await tester.pumpAndSettle();
-        expect(centerOnMap(tester), isTrue, reason: 'after dragging $drag');
+        expectMapInView(tester, reason: 'after dragging $drag');
       }
     });
 
@@ -355,7 +553,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(centerOnMap(tester), isTrue);
+      expectMapInView(tester);
     });
 
     testWidgets('the ground past the map edge has its own color', (
@@ -396,7 +594,91 @@ void main() {
 
       expect(find.text(AppStrings.outsideCampaignMap), findsOneWidget);
       expect(_camera(tester).center, before);
-      await _dismissSnackBar(tester);
+      await _waitForMessageToClear(tester);
+    });
+  });
+
+  // Messages used to appear in a snack bar over the bottom buttons, so for
+  // a few seconds after a zoom-limit tap, My position couldn't be tapped.
+  group('messages', () {
+    /// Shows a message by tapping + at the closest zoom.
+    Future<void> showZoomMessage(WidgetTester tester) async {
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      await tester.tap(find.byTooltip(AppStrings.zoomIn));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.zoomInLimit), findsOneWidget);
+    }
+
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('sit below the zoom buttons and above the bottom buttons '
+          '(text at ${textScale * 100}%)', (tester) async {
+        // A typical phone (411 x 914 dp).
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.625;
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pumpMap(tester);
+
+        await showZoomMessage(tester);
+
+        final message = tester.getRect(_shownMessage);
+        final zoom = tester.getRect(find.byType(ZoomButtons));
+        final controls = tester.getRect(find.byType(MapControls));
+        expect(message.top, greaterThanOrEqualTo(zoom.bottom));
+        expect(message.bottom, lessThanOrEqualTo(controls.top));
+        expect(tester.takeException(), isNull);
+        await _waitForMessageToClear(tester);
+      });
+    }
+
+    // Moving the buttons up to make room meant the next tap aimed at +
+    // landed on − instead.
+    testWidgets('leave the zoom buttons where they were', (tester) async {
+      await _pumpMap(tester);
+      await _tapUntilStill(tester, AppStrings.zoomIn);
+      final before = tester.getRect(find.byType(ZoomButtons));
+
+      await tester.tap(find.byTooltip(AppStrings.zoomIn));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.zoomInLimit), findsOneWidget);
+
+      expect(tester.getRect(find.byType(ZoomButtons)), before);
+      await _waitForMessageToClear(tester);
+      expect(tester.getRect(find.byType(ZoomButtons)), before);
+    });
+
+    testWidgets('leave My position free to tap', (tester) async {
+      await _pumpMap(tester);
+      await showZoomMessage(tester);
+
+      await tester.tap(find.text(AppStrings.myPosition));
+      await tester.pump();
+
+      // No fix yet, so My position answers with its own message.
+      expect(find.text(AppStrings.lookingForPosition), findsOneWidget);
+      expect(find.text(AppStrings.zoomInLimit), findsNothing);
+      await _waitForMessageToClear(tester);
+    });
+
+    testWidgets('go away after a few seconds', (tester) async {
+      await _pumpMap(tester);
+      await showZoomMessage(tester);
+
+      await _waitForMessageToClear(tester);
+
+      expect(_shownMessage, findsNothing);
+    });
+
+    testWidgets('screen readers announce them', (tester) async {
+      await _pumpMap(tester);
+      await showZoomMessage(tester);
+
+      expect(
+        tester.getSemantics(_shownMessage),
+        isSemantics(isLiveRegion: true, label: AppStrings.zoomInLimit),
+      );
+      await _waitForMessageToClear(tester);
     });
   });
 
@@ -446,7 +728,7 @@ void main() {
 
       // Once in the card, once in the snack bar.
       expect(find.text(AppStrings.locationOff), findsNWidgets(2));
-      await _dismissSnackBar(tester);
+      await _waitForMessageToClear(tester);
     });
   });
 
