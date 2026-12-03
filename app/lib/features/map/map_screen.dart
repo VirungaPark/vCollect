@@ -164,6 +164,13 @@ class _MapScreenState extends State<MapScreen> {
       );
       return;
     }
+    // The map can't scroll past the campaign edge, so moving there would
+    // stop at the edge with no dot in sight. Saying why is clearer.
+    final campaign = campaignBoundsOf(basemap: _basemap, fields: _fields);
+    if (campaign != null && !campaign.contains(position)) {
+      _showMessage(AppStrings.outsideCampaignMap);
+      return;
+    }
     final zoom = math.max(_mapController.camera.zoom, MapScreen.positionZoom);
     _mapController.move(position, _clampZoom(zoom));
   }
@@ -266,6 +273,7 @@ class _MapScreenState extends State<MapScreen> {
     final bounds = boundsOf(_fields);
     final position = _position;
     final access = _access;
+    final campaign = campaignBoundsOf(basemap: basemap, fields: _fields);
     return Stack(
       children: [
         FlutterMap(
@@ -281,8 +289,20 @@ class _MapScreenState extends State<MapScreen> {
                   ),
             minZoom: _minZoom,
             maxZoom: _maxZoom,
+            // The offline map covers only the campaign, and on a real phone
+            // a hard pan carried the view off it with no way back. Keeping
+            // the center on the map leaves part of it always on screen.
+            cameraConstraint: campaign == null
+                ? const CameraConstraint.unconstrained()
+                : CameraConstraint.containCenter(bounds: campaign),
             onPositionChanged: _onCameraChanged,
-            backgroundColor: AppColors.page,
+            // The sample tiles' ground is the page color, so past the edge
+            // of the map looked exactly like the map, and the agent couldn't
+            // tell they had left it. A different tint shows the edge.
+            // Without a basemap, the plain page background stays.
+            backgroundColor: basemap == null
+                ? AppColors.page
+                : AppColors.navyTint,
             // North stays up; a turned map confuses first-time users.
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,

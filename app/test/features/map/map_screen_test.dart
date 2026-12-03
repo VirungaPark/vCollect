@@ -8,6 +8,7 @@ import 'package:vcollect/features/map/map_screen.dart';
 import 'package:vcollect/features/map/position_source.dart';
 import 'package:vcollect/features/map/widgets/zoom_buttons.dart';
 import 'package:vcollect/strings.dart';
+import 'package:vcollect/theme/app_colors.dart';
 
 import '../../helpers/fake_map_services.dart';
 import '../../helpers/navigation.dart';
@@ -253,11 +254,16 @@ void main() {
   });
 
   group('Go to', () {
-    /// Moves the camera well away from the sample area, as a long pan
-    /// would.
-    Future<void> wanderOff(WidgetTester tester) async {
-      _controller(tester).move(const LatLng(0.5, 0.5), 16);
+    /// Zooms right in on [corner] of the campaign area, as far off as the
+    /// map edge allows, so [awayFrom] is out of view.
+    Future<void> wanderOff(
+      WidgetTester tester, {
+      required LatLng corner,
+      required LatLng awayFrom,
+    }) async {
+      _controller(tester).move(corner, 19);
       await tester.pump();
+      expect(_camera(tester).visibleBounds.contains(awayFrom), isFalse);
     }
 
     void expectAllInView(WidgetTester tester, Iterable<LatLng> points) {
@@ -269,10 +275,10 @@ void main() {
 
     testWidgets('brings the whole campaign map back into view', (tester) async {
       await _pumpMap(tester, basemap: const FakeBasemapSource());
-      await wanderOff(tester);
-      expect(
-        _camera(tester).visibleBounds.contains(const LatLng(0, 0)),
-        isFalse,
+      await wanderOff(
+        tester,
+        corner: sampleMapBounds.northEast,
+        awayFrom: sampleMapBounds.southWest,
       );
 
       await tester.tap(find.text(AppStrings.goTo));
@@ -288,7 +294,11 @@ void main() {
       tester,
     ) async {
       await _pumpMap(tester);
-      await wanderOff(tester);
+      await wanderOff(
+        tester,
+        corner: sampleFields.first.ring[2],
+        awayFrom: sampleFields.last.ring.first,
+      );
 
       await tester.tap(find.text(AppStrings.goTo));
       await tester.pump();
@@ -304,6 +314,88 @@ void main() {
 
       expect(find.text(AppStrings.noCampaignMap), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await _dismissSnackBar(tester);
+    });
+  });
+
+  // Regression: on a real phone a hard pan carried the view off the
+  // campaign map, the plain background looked the same as the map's own
+  // ground, and the map seemed to have disappeared.
+  group('the campaign map stays in reach', () {
+    bool centerOnMap(WidgetTester tester) =>
+        sampleMapBounds.contains(_camera(tester).center);
+
+    testWidgets('long drags in every direction stop at the map edge', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+      final map = find.byType(FlutterMap);
+
+      for (final drag in const [
+        Offset(-3000, 0),
+        Offset(0, -3000),
+        Offset(3000, 0),
+        Offset(3000, 0),
+        Offset(0, 3000),
+        Offset(0, 3000),
+      ]) {
+        await tester.drag(map, drag);
+        await tester.pumpAndSettle();
+        expect(centerOnMap(tester), isTrue, reason: 'after dragging $drag');
+      }
+    });
+
+    testWidgets('a hard fling stops at the map edge', (tester) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+
+      await tester.fling(
+        find.byType(FlutterMap),
+        const Offset(-600, -600),
+        8000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(centerOnMap(tester), isTrue);
+    });
+
+    testWidgets('the ground past the map edge has its own color', (
+      tester,
+    ) async {
+      await _pumpMap(tester, basemap: const FakeBasemapSource());
+
+      final options = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .options;
+      expect(options.backgroundColor, isNot(AppColors.page));
+    });
+
+    testWidgets('without a map file the background stays plain', (
+      tester,
+    ) async {
+      await _pumpMap(tester);
+
+      final options = tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .options;
+      expect(options.backgroundColor, AppColors.page);
+    });
+
+    testWidgets('My position off the map says so and stays put', (
+      tester,
+    ) async {
+      final positions = await _pumpMap(
+        tester,
+        basemap: const FakeBasemapSource(),
+      );
+      final before = _camera(tester).center;
+      positions.emit(const LatLng(0.5, 0.5));
+      await tester.pump();
+
+      await tester.tap(find.text(AppStrings.myPosition));
+      await tester.pump();
+
+      expect(find.text(AppStrings.outsideCampaignMap), findsOneWidget);
+      expect(_camera(tester).center, before);
       await _dismissSnackBar(tester);
     });
   });
