@@ -1,7 +1,7 @@
 # Technical Design
 
 > **Status:** Initial design – living document  
-> **Last updated:** November 8, 2026  
+> **Last updated:** December 6, 2026  
 > **Project:** Offline Field Data Collection App for Agricultural Traceability  
 > **Partner:** Virunga Foundation
 
@@ -143,7 +143,7 @@ The planned mapping and location stack includes:
 - MBTiles for offline map data.
 - Geolocator for device location.
 - NMEA-compatible external GPS receiver integration, subject to implementation and hardware validation.
-- `dart_jts`, a Dart port of the Java Topology Suite, for geometric operations and shape validation. It is an ongoing port, so it may be incomplete and has not been vetted for our use. A spike (issue \#12) must confirm that it supports polygon closure, self-intersection and overlap checks before the application depends on it.
+- `dart_jts`, a Dart port of the Java Topology Suite, for geometric operations and shape validation. It is an incomplete port. The spike (issue \#12, branch `spike/dart-jts`) is still in progress; so far it recommends adopting the library behind a thin wrapper. Unclosed traces, duplicate points and the geometry returned by `intersection()` are not tested yet.
 
 The application should support guided field-boundary collection, access-path collection, and local checks for invalid geometry. Required checks include polygon closure, self-intersection, and applicable overlap checks.
 
@@ -156,6 +156,17 @@ Area calculations must account for geographic coordinates rather than treating l
 The backend is planned to use Python and FastAPI. It will provide the API used by the mobile application for authentication, synchronization, data retrieval, validation, and attachment coordination.
 
 PostgreSQL with PostGIS will provide centralized structured and geographic storage. Private object storage will hold uploaded attachments.
+
+### 2.5 What exists today
+
+Only the mobile application exists. There is no local database, sign-in, synchronization or backend yet.
+
+- **Navigation:** `AppShell` holds four tabs: Home, Search, Map and Send. Settings and the registration steps open over it.
+- **Map:** Shows the agent's position and sample fields on an offline map. `MapServices` supplies three replaceable sources: `PositionSource` (phone GPS), `BasemapSource` (bundled MBTiles file) and `FieldsSource` (bundled GeoJSON). Location permission is requested when the Map tab first opens, and the GPS is released on other tabs. The signal indicator is a fixed value, and Layers is a stub.
+- **Settings:** General, Storage, Account and Misc. sections, plus a language picker. Choices are not saved, and choosing a language does not translate the app yet.
+- **Placeholders:** Home, Search, Farmer file, Send to office and the four registration steps.
+
+The app uses Geolocator's Android and Apple packages directly, because the main `geolocator` package brings in licenses that CI rejects. The README describes the files behind each built screen.
 
 ## 3\. Technology and Data Design
 
@@ -240,11 +251,11 @@ The schema format must be chosen before form development begins (section 6). Rul
 
 ### 3.6 Localization
 
-Agents work in French, Swahili, and English. All user-facing text is kept outside the code so a new language does not need a developer. The localization mechanism is chosen in issue \#8.
+Agents work in French, Swahili, and English. All user-facing text will be kept outside the code so a new language does not need a developer. Today the text is English only, in `app/lib/strings.dart`. The localization mechanism is chosen in issue \#9.
 
 ### 3.7 Visual design
 
-The theme in `app/lib/theme/` follows the Virunga mood board. Dark green is for headings. Forest green marks the one main action on each screen, with white text only when it is bold or large. Orange means "needs a look" and always takes dark text. There is no red. Screen layouts follow App Demo 2. Tests check the contrast of each color pair the theme uses. Issue \#8 extends the theme to the rest of the app.
+The theme in `app/lib/theme/` follows the Virunga mood board. Dark green is for headings. Forest green marks the one main action on each screen, with white text only when it is bold or large. Orange means "needs a look" and always takes dark text. There is no red. Screen layouts follow App Demo 2. Tests check the contrast of the main color pairs. Issue \#8 extends the theme to the rest of the app.
 
 ## 4\. Interfaces and Synchronization
 
@@ -369,7 +380,9 @@ The initial delivery target is Android. iOS is outside the current project scope
 
 Virunga's field phones are rugged Samsung models on Android 15, and the team does not have one. Testing uses an Android emulator, plus a physical Android phone.
 
-The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga.
+The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga. Today the only build is the debug APK from CI.
+
+**Walking skeleton.** The team proposes releasing it as an APK on this repository's GitHub Releases page, in Virunga's GitHub organization. Virunga has not confirmed this yet (RISK R-3). Today it opens the app and shows the agent's live position on an offline map. Saving and sending a record are not built yet.
 
 ### 5.3 Backend deployment
 
@@ -385,9 +398,7 @@ AWS is the proposed backend environment. The target architecture identifies the 
 
 These are proposed services, not finalized infrastructure decisions.
 
-The team has not yet decided whether to use a team-owned AWS environment or a Virunga-provided environment. This decision affects account ownership, permissions, costs, deployment, and long-term maintenance.
-
-The backend architecture should remain independent of that ownership decision.
+The team uses its own AWS account (confirmed by Virunga on 2026-10-23). The backend architecture should remain independent of who owns the account, so Virunga can host it later.
 
 The target design calls for separated test, staging, and production environments. Student development and testing must use synthetic data. Production deployment and any use of real partner data require explicit agreement with Virunga.
 
@@ -397,15 +408,15 @@ Infrastructure as code using AWS CDK or Terraform may be used to support reprodu
 
 GitHub Actions will provide automated checks and build validation.
 
-The mobile pipeline is in place. The workflows are in `.github/workflows/`, and Flutter 3.47.9 is pinned in `app/pubspec.yaml`. It runs for pull requests into `main`, and pushes to `main`, that change files under `app/` or the CI configuration. A pull request that only changes documentation skips these jobs. The jobs are:
+The mobile pipeline is in place. The workflows are in `.github/workflows/`, and Flutter 3.47.9 is pinned in `app/pubspec.yaml`. It runs on every pull request into `main` and every push to `main`. The jobs are:
 
 | Job | What it does |
 | :---- | :---- |
 | Format and analyze | `dart format` check and `flutter analyze` |
-| Unit tests | `flutter test` (widget tests for navigation, the registration flow, the Map screen with fake GPS and map sources, the tap-target guideline on every screen, and color contrast for the theme) |
+| Unit tests | `flutter test` (widget tests for navigation, the registration flow, the Map screen with fake GPS and map sources, the Settings screen, the tap-target guideline on every screen, and color contrast for the theme) |
 | Dependency licenses | Allows only MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC and Zlib, including transitive packages |
 | Debug APK | Builds an arm64 debug APK and keeps it as a downloadable artifact for 7 days |
-| Secret scan (separate workflow, runs on every pull request and push to `main`) | Gitleaks over the full git history |
+| Secret scan (separate workflow) | Gitleaks over the full git history |
 
 Dependabot opens weekly update pull requests for packages and GitHub Actions. Integration tests, a coverage gate and a pre-commit hook are not set up yet.
 
@@ -413,7 +424,7 @@ The backend pipeline should include corresponding Python checks and tests once b
 
 Testing should pay particular attention to offline persistence, geometry validation, synchronization retries, idempotency, conflict detection, interrupted uploads, and authorization boundaries.
 
-The repository is currently in its initial setup stage. The application skeleton and CI pipeline are among the first implementation tasks. The architecture in this document describes the intended system rather than completed functionality.
+Section 2.5 lists what is built. The rest of this document describes the intended system.
 
 ## 6\. Open Decisions and Technical Investigations
 
@@ -421,10 +432,8 @@ The following decisions remain open and should be resolved through technical inv
 
 | Decision / question | Reason |
 | :---- | :---- |
-| AWS account ownership | Determines infrastructure ownership, permissions, and deployment responsibilities |
 | Backend hosting model | Lambda versus ECS or another suitable hosting approach |
 | Authentication provider and role model | Determines identity management and data access |
-| Android versions and device models | Affects compatibility and field testing |
 | External GPS receiver compatibility | Requires validation of Bluetooth and NMEA integration |
 | GPS accuracy thresholds | Affects location acceptance and boundary validation |
 | Geometry and overlap rules | Determines local and server-side validation behavior |
@@ -450,6 +459,15 @@ The team should also investigate:
 - How synchronization behaves on very weak networks and after interrupted uploads.
 
 Major architectural decisions should be recorded in separate Architecture Decision Records (ADRs), including the rationale and trade-offs.
+
+### Deferred on purpose
+
+| Deferred | Why | Until then |
+| :---- | :---- | :---- |
+| Supervisor back-office | Stretch goal; the mobile app does not depend on it | Campaigns and forms are prepared by other means |
+| Visual form builder | Stretch goal | Forms may start as spreadsheets converted to JSON |
+| External GPS receivers | No receiver to test with (RISK R-6) | The phone's GPS, behind the `PositionSource` interface |
+| `dart_jts` speed tests on a phone | Outside the current spike (issue \#12) | No speed limit is set |
 
 ## References
 
