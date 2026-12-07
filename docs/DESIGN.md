@@ -380,7 +380,9 @@ The initial delivery target is Android. iOS is outside the current project scope
 
 Virunga's field phones are rugged Samsung models on Android 15, and the team does not have one. Testing uses an Android emulator, plus a physical Android phone.
 
-The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga. Today the only build is the debug APK from CI. The release channel is not chosen yet (RISK R-3).
+The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga. Today the only build is the debug APK from CI.
+
+**Walking skeleton.** The team proposes releasing it as an APK on this repository's GitHub Releases page, in Virunga's GitHub organization. Virunga has not confirmed this yet (RISK R-3). Today it opens the app and shows the agent's live position on an offline map. Saving and sending a record are not built yet.
 
 ### 5.3 Backend deployment
 

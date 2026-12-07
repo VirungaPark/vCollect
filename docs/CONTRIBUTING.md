@@ -130,6 +130,8 @@ Where work lives & what "accepted" means:
 - Code and tests: This repository; accepted when the PR is merged and meets the definition of done.
 - Documentation: This repository; accepted when the PR is merged and a teammate has reviewed it.
 - Decisions: This repository under `vCollect/docs/`; accepted when docs are merged and linked from the issue.
+- Issues and planning: GitHub Issues and the project board; accepted when the PM triages the issue.
+- Spikes: the spike issue and its linked branch; accepted when the findings and recommendation are in the issue.
 - Partner communication: Teams and the board; notes and findings are posted and the PM marks the issue as done.
 
 ## Pull Requests & Reviews
@@ -194,7 +196,7 @@ Use the exact file names in `docs/` (`DESIGN.md`, `REQUIREMENTS.md`, `RISK.md`);
   - Patch \- bug fixes, small changes.
 - **Releases**: Tagged using Git annotated tags `vx.x.x`. Never push a release to main without a release PR and approval from maintainers.
 - **Change-logs**: Generated and appended to `vCollect/docs/CHANGELOG.md` using conventional git commits ('feat:', 'fix:', 'docs', etc.). Ensure that commits/PRs follow the 'Pull Requests & Reviews' section.
-- **Packaging/publishing**: Ensure all tests pass on main before generating and attaching the app bundle, release notes, and tagged binary to the new release entry in the repository's GitHub Releases section. Today CI only produces a debug arm64 APK; a release build, its signing, and the distribution channel are not decided yet (see RISK R-3), so until they are, attach the CI debug APK.
+- **Packaging/publishing**: Ensure all tests pass on main before generating and attaching the app bundle, release notes, and tagged binary to the new release entry in the repository's GitHub Releases section. Today CI only produces a debug arm64 APK; a release build and its signing are not decided yet, and Virunga has not confirmed GitHub Releases as the channel (see RISK R-3), so until they are, attach the CI debug APK.
 - **Rollback process**: If a critical bug is discovered after release:
   1. Identify the failure and open an issue in the GitHub project.
   2. Revert the problematic commit and remove the faulty release.

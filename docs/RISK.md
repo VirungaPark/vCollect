@@ -16,6 +16,7 @@ Last updated: 2026-12-06
 * R-4: The NDA is unsigned, and it still says the repository stays private  
 * R-3: We may have no way to install a build on a device outside the team  
 * R-7: Switching to Flutter means a steep ramp-up on mapping  
+* R-12: GitHub does not require review or passing tests  
 * R-11: Our AI-use rule is only a verbal one  
 * R-5: Phones in the field can be lost, and encryption has no design yet  
 * R-6: We can't test GPS the way the partner will use it  
@@ -63,7 +64,7 @@ The partner's field phones are rugged Samsung models on Android 15, and we don't
 - **What we're doing:** shipping Android first.  
 - **If it happens anyway:** if there's no channel by 2026-11-23, we ask the instructors for an agreed equivalent milestone.  
 - **We'll know it's happening when:** the channel or tester is still undecided on 2026-11-23.
-- **Status on 2026-12-06:** the trigger has passed. The only build is the CI debug APK, and the team has not chosen a channel yet.
+- **Status on 2026-12-06:** the trigger has passed. The only build is the CI debug APK, and Virunga has not confirmed GitHub Releases, the channel the team proposes.
 
 ### R-4: The NDA is unsigned, and it still says the repository stays private
 
@@ -151,6 +152,17 @@ On 2026-10-26 the partner told us AI use is permitted as long as we don't enter 
 - **If it happens anyway:** we stop sharing, tell the AI Coordinator and the instructor, and let the partner know.  
 - **We'll know it's happening when:** a scanner flags something, real-looking data shows up in a diff, or a partner document turns up in a prompt.
 
+### R-12: GitHub does not require review or passing tests
+
+**Technical · Likelihood High · Impact Medium.** Some pull requests have merged without an approval, but tests run on every one.
+
+This risk was closed on 2026-11-06, when CI was added and the team became admins. It is open again because GitHub blocks direct pushes to `main` but does not require an approval or passing checks, so an unreviewed or failing change could merge.
+
+- **Owner:** Alexander  
+- **What we're doing:** following the review rules in `CONTRIBUTING.md` by hand, and running the tests on every pull request.  
+- **If it happens anyway:** we revert the pull request.  
+- **We'll know it's happening when:** a pull request merges without an approval or with a failing check.
+
 ### R-13: Our own AWS account costs money and comes with a deletion duty
 
 **Business · Likelihood Medium · Impact Medium.** The partner confirmed on 2026-10-23 that we use our own account.
@@ -181,7 +193,7 @@ Dart\_JTS is the port of the Java Topology Suite library that the team proposed 
 | Signed NDA and written agreement on the repository (R-4) | Using partner material; open-sourcing | Tashfia | Valentin | NDA issued 2026-10-22; repository point raised before 2026-10-23 | 2026-11-09 | Virunga confirmed the repository is public; NDA unsigned |
 | API specification or preview environment (R-2) | Integration | Tashfia | Valentin | 2026-10-26 | 2026-11-09 | Waiting on their tech team |
 | Team administrator, branch protection, CI plan (R-12) | CI and review gates | Alexander | Valentin | Before 2026-10-23 | 2026-11-09 | Team made admin and CI added 2026-11-06. Required reviews and status checks are not turned on yet |
-| Distribution channel and outside tester (R-3) | The deployed milestone | Sophia | Valentin | Before 2026-10-23 | 2026-11-09 | Virunga to decide |
+| Distribution channel and outside tester (R-3) | The deployed milestone | Sophia | Valentin | Before 2026-10-23 | 2026-11-09 | Team proposes GitHub Releases; Virunga to confirm |
 | AI-use rule in writing (R-11) | Using AI tools on project work | Tashfia | Valentin | Verbal answer 2026-10-26 | 2026-11-09 | Written confirmation not yet requested |
 | Requirement list with priority and timeline (R-8) | Scope | Sophia | Valentin | 2026-10-26 | n/a | Received |
 | Marketing guide and sample data | UI and test data | Sophia | Valentin | 2026-10-26 | 2026-11-09 | Waiting |
@@ -201,7 +213,6 @@ A quick overview of which risks are closed and when.
 | ID   | Name                                 | Synopsis                                                                                                                                                                                           | Date Closed                                                                                                                                                              |
 |:-----|:-------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | R-10 | Our docs are behind our code         | [docs/desing.md](https://github.com/VirungaPark/vCollect/tree/main/docs) and [docs/README.md](https://github.com/VirungaPark/vCollect/tree/main/docs) are blank.                                   | Documentation was completed 11/1/26.                                                                                                                                     |
-| R-12 | Nothing enforces review or tests yet | Repository set to private, restricting GitHub Action usage, only the project partner or TA could edit repository settings, the team lacked admin roles. No basic CI implemented. No project board. | 11/4/26 repository made public, branch protection enabled, and project board created (team still needs invites). 11/6/26 CI added to the repository and team made admin. |
 
 &nbsp;
 
@@ -217,15 +228,3 @@ Right now `docs/design.md` is empty and `README.md` is just a title, and file na
 - **What we're doing:** writing the design and quickstart for the scaffold now, and updating them in the same pull request as each change.  
 - **If it happens anyway:** if the design isn't written by 2026-11-09, we describe the prototype's real structure first and the plan afterward.  
 - **We'll know it's happening when:** a pull request changes behavior and merges without a docs change.
-
-### R-12: Nothing enforces review or tests yet
-
-**Technical · Likelihood High · Impact High.** The CI and board items are due now and neither exists.
-
-Our repository is private because of the NDA, and the TA is its administrator, not one of us. Branch protection and GitHub Actions on a private repository depend on the partner's GitHub plan, so we may get limited CI minutes or no branch protection at all. We have no CI run and no project board yet, so those two checkpoint items are unmet.
-
-- **Owner:** Alexander  
-- **Who we asked:** Valentin, before 2026-10-23, to turn on branch protection, name one of us as administrator, and consider a public repository. He replied on 2026-10-23 that this should normally be fine, and on 2026-10-26 said Virunga was considering a non-profit GitHub plan for features like branch protection. No team administrator has been named yet.  
-- **What we're doing:** setting up CI on a Flutter starter project with one test that fails when the scaffold breaks, creating the board, and turning on secret scanning and Dependabot.  
-- **If it happens anyway:** if Actions are blocked, we document a local build-and-test command in `README.md` and ask the instructors for an equivalent milestone, with a date.  
-- **We'll know it's happening when:** there's no CI run or board link by the checkpoint due date.
