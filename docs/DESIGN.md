@@ -255,7 +255,7 @@ Agents work in French, Swahili, and English. All user-facing text will be kept o
 
 ### 3.7 Visual design
 
-The theme in `app/lib/theme/` follows the Virunga mood board. Dark green is for headings. Forest green marks the one main action on each screen, with white text only when it is bold or large. Orange means "needs a look" and always takes dark text. There is no red. Screen layouts follow App Demo 2. Tests check the contrast of each color pair the theme uses. Issue \#8 extends the theme to the rest of the app.
+The theme in `app/lib/theme/` follows the Virunga mood board. Dark green is for headings. Forest green marks the one main action on each screen, with white text only when it is bold or large. Orange means "needs a look" and always takes dark text. There is no red. Screen layouts follow App Demo 2. Tests check the contrast of the main color pairs. Issue \#8 extends the theme to the rest of the app.
 
 ## 4\. Interfaces and Synchronization
 
@@ -380,7 +380,7 @@ The initial delivery target is Android. iOS is outside the current project scope
 
 Virunga's field phones are rugged Samsung models on Android 15, and the team does not have one. Testing uses an Android emulator, plus a physical Android phone.
 
-The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga.
+The application will be built and distributed as an APK for testing and demonstration, subject to agreement with Virunga. Today the only build is the debug APK from CI. The release channel is not chosen yet (RISK R-3).
 
 ### 5.3 Backend deployment
 
@@ -406,7 +406,7 @@ Infrastructure as code using AWS CDK or Terraform may be used to support reprodu
 
 GitHub Actions will provide automated checks and build validation.
 
-The mobile pipeline is in place. The workflows are in `.github/workflows/`, and Flutter 3.47.9 is pinned in `app/pubspec.yaml`. It runs for pull requests into `main`, and pushes to `main`, that change files under `app/` or the CI configuration. A pull request that only changes documentation skips these jobs. The jobs are:
+The mobile pipeline is in place. The workflows are in `.github/workflows/`, and Flutter 3.47.9 is pinned in `app/pubspec.yaml`. It runs on every pull request into `main` and every push to `main`. The jobs are:
 
 | Job | What it does |
 | :---- | :---- |
@@ -414,7 +414,7 @@ The mobile pipeline is in place. The workflows are in `.github/workflows/`, and 
 | Unit tests | `flutter test` (widget tests for navigation, the registration flow, the Map screen with fake GPS and map sources, the Settings screen, the tap-target guideline on every screen, and color contrast for the theme) |
 | Dependency licenses | Allows only MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC and Zlib, including transitive packages |
 | Debug APK | Builds an arm64 debug APK and keeps it as a downloadable artifact for 7 days |
-| Secret scan (separate workflow, runs on every pull request and push to `main`) | Gitleaks over the full git history |
+| Secret scan (separate workflow) | Gitleaks over the full git history |
 
 Dependabot opens weekly update pull requests for packages and GitHub Actions. Integration tests, a coverage gate and a pre-commit hook are not set up yet.
 

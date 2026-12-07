@@ -11,9 +11,9 @@ The partner has identified an NDA/IP requirement and notes sensitive information
 ## Known / not yet confirmed
 
 - Confirmed project direction: Android first; Flutter code kept iOS-compatible; field boundaries and optional access paths; offline support is a core requirement; PostGIS on AWS is the target database.
-- The knowns and unknowns for the project's technical decisions can be found in `vCollect/docs/DESIGN.md`.
+- The knowns and unknowns for the project's technical decisions can be found in `docs/DESIGN.md`. Section 2.5 lists what is built.
 - The existing iCollect application is difficult to maintain and its data is not controlled by the project team. Do not assume its source, schema, API, or credentials are available or authorized for reuse.
-- Owners to fill in: Project Manager (PM) — **\[name\]**; AI Coordinator — **\[name\]**; Quality Owner — **\[name\]**. The role owner must approve changes to this file’s owned area. Team roster and additional subsystem owners are recorded in the team charter.
+- The team charter names the Project Manager (PM), AI Coordinator, Quality Owner and other owners. The role owner must approve changes to this file’s owned area.
 
 ## Confidentiality and AI-use rules
 
@@ -37,12 +37,13 @@ The partner said verbally on 2026-10-26 that AI use is permitted without sensiti
 - For database or API changes, recommend migration, least-privilege access, input validation, auditability, and tests against synthetic data; do not claim these are implemented until evidence exists.
 - Do not weaken validation or tests merely to make a build pass. Summarize uncertain choices and required human/partner review.
 - Follow the branch, review, Definition of Done, and Contribution Norm in `CONTRIBUTING.md`.
-- Do not add dependencies without a team decision, and check each package's license against the CI allowlist above.&nbsp;
-- Reach the backend only through the single sync interface described in docs/DESIGN.md (section 4.1). Do not hard-code assumptions about an API that Virunga has not provided.
-- Follow the branch, review, Definition of Done, and Contribution Norm in CONTRIBUTING.md.
+- Do not add dependencies without a team decision, and check each package's license against the CI allowlist in `CONTRIBUTING.md`.
+- Reach the backend only through the single sync interface described in `docs/DESIGN.md` (section 1). Do not hard-code assumptions about an API that Virunga has not provided.
+- Run the format, analyze and test commands in `CONTRIBUTING.md` before finishing a change.
+- Put user-facing text in `app/lib/strings.dart`, and use the colors and styles in `app/lib/theme/`.
 
 ## Maintenance owners and updates
 
-- **AI Coordinator \[name\]** owns this file and the confidentiality boundary. Before using a new AI service or allowing new data classes, obtain written authorization and update this file with tool names, allowed content, and limitations.
-- **Documentation owner \[name\]** keeps the pointers and commands above current whenever the stack, commands, CI or device requirements change.
-- **Data/sync owner \[name\]**, after partner confirmation: add the approved schema/API/CRS and offline synchronization constraints, without copying sensitive record data.
+- **AI Coordinator** owns this file and the confidentiality boundary. Before using a new AI service or allowing new data classes, obtain written authorization and update this file with tool names, allowed content, and limitations.
+- **Documentation owner** keeps the pointers above current whenever the stack, commands, CI or device requirements change.
+- **Data/sync owner**, after partner confirmation: add the approved schema/API/CRS and offline synchronization constraints, without copying sensitive record data.

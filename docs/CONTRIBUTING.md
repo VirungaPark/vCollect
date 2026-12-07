@@ -48,7 +48,7 @@ GitHub enforces the first and last rules today. The others are not turned on yet
 
 ## Issues & Planning
 
-- Every piece of work has an issue on the GitHub Project board before a branch is opened. Board link: \[add the board link here\].
+- Every piece of work has an issue on the GitHub Project board before a branch is opened. Board link: [vCollect board](https://github.com/orgs/VirungaPark/projects/11/views/1).
 - File issues from the repository's **Issues** tab: choose **New issue**, then pick the matching template from `.github/ISSUE_TEMPLATE/` (see Issue templates below). Put any partner spec reference under Additional context.
 - Labels: each issue has one type label (`bug`, `enhancement`, `documentation`, or `spike`) and one size label (`size: S`, `size: M`, or `size: L`). The Bug, Documentation, and Spike templates apply their type label automatically. The Feature template applies no label, so add `enhancement` by hand. No template applies a size label, so add one by hand.
 - Size: `size: S` is under half a day, `size: M` is up to two days, and `size: L` must be split before the sprint starts.
@@ -156,8 +156,8 @@ Where work lives & what "accepted" means:
 ## CI/CD
 
 - **Pipeline definitions:** `.github/workflows/app-ci.yml` (app) and `.github/workflows/secret-scan.yml`; the shared Flutter setup is in `.github/actions/setup-flutter/`.
-- **Jobs:** "Format and analyze", "Unit tests", "Dependency licenses" and "Debug APK" (runs after the first two) run only when a PR changes files under `app/` or the CI workflow files. "Gitleaks" runs on every PR. Add new jobs to this list as they land.
-- **Required checks and docs-only PRs:** because the app jobs are skipped on a docs-only PR, a branch-protection rule that requires them can leave such a PR waiting forever. No checks are required today. Remove the `paths:` filter from `app-ci.yml` before requiring the app jobs.
+- **Jobs:** "Format and analyze", "Unit tests", "Dependency licenses" and "Debug APK" (runs after the first two) and "Gitleaks" run on every PR. Add new jobs to this list as they land.
+- **Required checks:** GitHub does not require any checks yet, so confirm they passed before merging.
 - **Debug APK:** the "Debug APK" job builds an arm64 APK. Download it from the run's summary page; it is kept for 7 days.
 - **View logs / rerun:** open the PR, click **Checks**, choose the job, and use **Re-run jobs**.
 - **Before merge:** all required jobs pass and branch protection is satisfied.

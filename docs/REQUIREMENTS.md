@@ -29,6 +29,8 @@ Priority labels below use MoSCoW: need to the product, not build order.
 | FR-15 | Must: adding new farmer identities is impossible without this. | The phone creates IDs offline from a block that the cloud reserves for it at each sync. The farmer leaves the visit with their final ID.&nbsp; | In airplane mode, a new farmer gets an ID from the phone's block, and no ID is given twice. |
 | FR-16 | Should: helpful but not required as long as cloud sync exists. | Data can be exported in GeoPackage or GeoJSON for the GIS team. | An export file opens in GIS software with the expected shapes. |
 | FR-17 | Must: prevent data loss. | Data is removed from the phone only after the cloud confirms it has it.&nbsp; | A record is retained on the phone until approval. |
+| FR-18 | Must: agents work in these languages. | The app works in English and French, and in Swahili with text supplied by Virunga. | Choosing a language in Settings changes all text, and the choice is kept after a restart. |
+| FR-19 | Must: field tracing builds on it. | The agent sees their position and fields on an offline map. | Fields are drawn and labeled, and the marker follows the agent. Tested in `app/test/features/map/map_screen_test.dart`. |
 
 ## Non-functional requirements
 
@@ -80,6 +82,7 @@ Targets are proposals; Virunga and the team will set final numbers after the fir
 * Who validates records, the supervisor or the traceability manager? Owner: Valentin Pierson, before validation workflow is built.
 * Is an overlap with another field blocked or kept with a note for the supervisor to decide? Owner: Valentin, before FR-8 is built.
 * Where do administrators and traceability managers configure forms and campaigns: in the mobile app, or in a web back-office (listed as a stretch goal in the design document)? Owner: team with Valentin, before the first form is built
+* Do agents sign in with a Virunga ID and passcode (FR-1), or with an email and password as the Settings screen shows? Owner: Sophia with Valentin, before sign-in is built (issue #10)
 * Which form schema format do we use for versioned JSON forms? Owner: team, before form development begins
 * Which tree species are inventoried and which are counted, and are trees in scope for the capstone project at all? Owner: Valentin, before FR-5 Is scheduled
 * What are the Virunga ID format and issuing rules? A placeholder format is used until decided. Owner: Valentin, before FR-15 is finished.

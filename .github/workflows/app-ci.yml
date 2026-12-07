@@ -3,16 +3,8 @@ name: App CI
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'app/**'
-      - '.github/workflows/app-ci.yml'
-      - '.github/actions/setup-flutter/**'
   push:
     branches: [main]
-    paths:
-      - 'app/**'
-      - '.github/workflows/app-ci.yml'
-      - '.github/actions/setup-flutter/**'
   workflow_dispatch:
 
 permissions:

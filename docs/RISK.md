@@ -13,7 +13,7 @@ Last updated: 2026-12-06
 * R-1: Field data could be lost or overwritten during offline sync  
 * R-14: Dart_JTS is an in-progress port of JTS  and needs to be tested  
 * R-2: We don't have the partner's API details yet  
-* R-4: The NDA is unsigned, and it says the repository stays private  
+* R-4: The NDA is unsigned, and it still says the repository stays private  
 * R-3: We may have no way to install a build on a device outside the team  
 * R-7: Switching to Flutter means a steep ramp-up on mapping  
 * R-11: Our AI-use rule is only a verbal one  
@@ -63,9 +63,9 @@ The partner's field phones are rugged Samsung models on Android 15, and we don't
 - **What we're doing:** shipping Android first.  
 - **If it happens anyway:** if there's no channel by 2026-11-23, we ask the instructors for an agreed equivalent milestone.  
 - **We'll know it's happening when:** the channel or tester is still undecided on 2026-11-23.
-- **Status on 2026-12-06:** no release has been published yet.
+- **Status on 2026-12-06:** the trigger has passed. The only build is the CI debug APK, and the team has not chosen a channel yet.
 
-### R-4: The NDA is unsigned, and it says the repository stays private
+### R-4: The NDA is unsigned, and it still says the repository stays private
 
 **Business · Likelihood Medium · Impact High.** The terms touch every student personally, and they conflict with the plan to open the code later.
 
@@ -76,6 +76,7 @@ Each of us signs separately, and nobody has signed yet. The NDA says the reposit
 - **What we're doing:** getting that agreement in writing, then signing; keeping partner material out of the repository; keeping a list of where confidential copies live.  
 - **If it happens anyway:** if it isn't settled by 2026-11-09, the repository stays private and we don't publish anything until Virunga agrees in writing.  
 - **We'll know it's happening when:** the NDA is still unsigned after the 2026-11-09 meeting, or someone starts using partner material before signing.
+- **Status on 2026-12-06:** Virunga confirmed the repository is public, so the private fallback above no longer applies.
 
 ### R-5: Phones in the field can be lost, and encryption has no design yet
 
@@ -118,13 +119,14 @@ We moved from native Android to Flutter and Dart, which resets our UI and local-
 
 **Business · Likelihood Medium · Impact Medium.** The whole objective depends on getting the requirements right.
 
-Virunga returned decisions on our open design questions on 2026-10-23 and promised a requirement list with priority and timeline, but we haven't confirmed whether that list has arrived \[update: received / not received\]. Some items, like the supervisor check, may not be feasible. The app has to support English and French, and Virunga will supply Swahili. If we build the wrong things, the Must items slip.
+Virunga returned decisions on our open design questions on 2026-10-23 and has sent a requirement list with priority and timeline. Some items, like the supervisor check, may not be feasible. The app has to support English and French, and Virunga will supply Swahili. If we build the wrong things, the Must items slip.
 
 - **Owner:** Sophia  
-- **Who we asked:** Valentin, at the second partner meeting \[date of Meeting 2\].  
+- **Who we asked:** Valentin, at the second partner meeting on 2026-10-26.  
 - **What we're doing:** marking unconfirmed requirements as "assumed" in `docs/requirements.md`, keeping a list of open questions, and confirming the Must items first.  
 - **If it happens anyway:** we build the data-capture flow first and agree the rest at the next weekly meeting.  
 - **We'll know it's happening when:** a Must item is still unconfirmed on 2026-11-23.
+- **Status on 2026-12-06:** the trigger has passed. The sign-in method (FR-1) is still unconfirmed.
 
 ### R-9: Answers from the partner take about a day
 
@@ -159,6 +161,7 @@ If we haven't chosen and funded an account, we have nowhere to host a mock API. 
 - **What we're doing:** keeping the account small, with a budget alarm and infrastructure as code, so it can be redeployed in the partner's account later.  
 - **If it happens anyway:** if costs go over our limit, we shut everything down except the mock API.  
 - **We'll know it's happening when:** there's no account chosen by 2026-11-09, or a cost alert fires.
+- **Status on 2026-12-06:** there is no backend to host yet.
 
 ### R-14: Dart\_JTS is an in-progress port of JTS  and needs to be tested
 
@@ -175,12 +178,12 @@ Dart\_JTS is the port of the Java Topology Suite library that the team proposed 
 
 | What we need | What it blocks | Who on our team | Asked of | When we asked | Start by | Where it stands |
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
-| Signed NDA and written agreement on the repository (R-4) | Using partner material; open-sourcing | Tashfia | Valentin | NDA issued 2026-10-22; repository point raised before 2026-10-23 | 2026-11-09 | Unsigned; written agreement pending |
+| Signed NDA and written agreement on the repository (R-4) | Using partner material; open-sourcing | Tashfia | Valentin | NDA issued 2026-10-22; repository point raised before 2026-10-23 | 2026-11-09 | Virunga confirmed the repository is public; NDA unsigned |
 | API specification or preview environment (R-2) | Integration | Tashfia | Valentin | 2026-10-26 | 2026-11-09 | Waiting on their tech team |
 | Team administrator, branch protection, CI plan (R-12) | CI and review gates | Alexander | Valentin | Before 2026-10-23 | 2026-11-09 | Team made admin and CI added 2026-11-06. Required reviews and status checks are not turned on yet |
 | Distribution channel and outside tester (R-3) | The deployed milestone | Sophia | Valentin | Before 2026-10-23 | 2026-11-09 | Virunga to decide |
 | AI-use rule in writing (R-11) | Using AI tools on project work | Tashfia | Valentin | Verbal answer 2026-10-26 | 2026-11-09 | Written confirmation not yet requested |
-| Requirement list with priority and timeline (R-8) | Scope | Sophia | Valentin | \[date of Meeting 2\] | 2026-11-09 | \[received / not received\] |
+| Requirement list with priority and timeline (R-8) | Scope | Sophia | Valentin | 2026-10-26 | n/a | Received |
 | Marketing guide and sample data | UI and test data | Sophia | Valentin | 2026-10-26 | 2026-11-09 | Waiting |
 | External GPS receiver for testing (R-6) | Receiver testing | Sophia | Valentin | Before 2026-10-23 | n/a | Not available |
 | Permission to submit documents (R-4) | The checkpoint PDF | Tashfia | Valentin | 2026-10-26 | n/a | Answered 2026-10-26: fine without sensitive information |

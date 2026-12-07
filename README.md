@@ -223,7 +223,7 @@ Planned security measures include:
 
 ## Development and Testing
 
-The project uses GitHub Actions for continuous integration. Pull requests into `main` that change `app/` or the CI configuration run all of these checks; other pull requests run only the secret scan:
+The project uses GitHub Actions for continuous integration. Every pull request into `main` runs:
 
 - Formatting and static analysis (`dart format`, `flutter analyze`).
 - Unit and widget tests.
