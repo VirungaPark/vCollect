@@ -42,7 +42,7 @@ A web-based supervisor interface is a potential stretch goal and is not a depend
 | Local database | SQLite with Drift |
 | Local database encryption | SQLite3 Multiple Ciphers |
 | Encryption key storage | flutter\_secure\_storage |
-| File | Cryptography package |
+| File encryption | `cryptography` package |
 | Local geographic data | Well-Known Binary (WKB) |
 | Backend API | Python / FastAPI |
 | Cloud database | PostgreSQL / PostGIS |
@@ -50,7 +50,7 @@ A web-based supervisor interface is a potential stretch goal and is not a depend
 | Cloud infrastructure | AWS |
 | Geometry checks | dart\_jts |
 | Mapping | `flutter_map` with offline map support |
-| Location | Geolocator, plut NMEA external receiver support |
+| Location | Geolocator, plus NMEA external receiver support |
 | Background synchronization | Workmanager |
 | CI | GitHub Actions |
 
@@ -68,7 +68,7 @@ For more information about the architecture, data model, synchronization approac
 | [`docs/CONTRIBUTING.md`](https://github.com/VirungaPark/vCollect/blob/main/docs/CONTRIBUTING.md) | Workflow, Definition of Done, CI/CD, release process |
 | [`docs/AGENTS.md`](https://github.com/VirungaPark/vCollect/blob/main/docs/AGENTS.md) | Rules for AI-assisted work and the confidentiality boundary |
 
-Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -147,13 +147,13 @@ The repository's structure will evolve as development progresses. The main areas
 | docs/ | Project documentation and technical design |
 | .github/workflows/ | CI workflows |
 | .github/actions/ | Shared CI setup steps |
-| .github/ISSUE\_TEMPLATE/ | Bug, feature, and documentation issue templates |
+| .github/ISSUE\_TEMPLATE/ | Bug, feature, documentation, and spike issue templates |
 | .run/ | Shared Android Studio run configuration |
 | tool/ | Developer scripts, such as the sample map generator |
 
 ### Screens
 
-Every major screen exists as a blank placeholder (a title and a one-line description) that you can reach through the app's navigation. To build a screen, replace the `PlaceholderBody` in its file and add tests next to the existing ones in `app/test/`.
+Map and Settings are built. Every other screen is a blank placeholder (a title and a one-line description) that you can reach through the app's navigation. To build one, replace the `PlaceholderBody` in its file and add tests next to the existing ones in `app/test/`.
 
 | Screen | How to reach it | File |
 | :---- | :---- | :---- |
@@ -162,7 +162,7 @@ Every major screen exists as a blank placeholder (a title and a one-line descrip
 | Farmer file | Search, then *Open a farmer file* | `features/search/farmer_file_screen.dart` |
 | Map (built, see below) | Bottom nav | `features/map/map_screen.dart` |
 | Send to office | Bottom nav (*Send*) | `features/sync/send_to_office_screen.dart` |
-| Settings (holds Language) | Gear at the top of Home | `features/settings/settings_screen.dart` |
+| Settings (built, see below; holds Language) | Gear at the top of Home | `features/settings/settings_screen.dart` |
 | Registration flow: Find the farmer, ID card, Field walk, Summary & signature | *New farmer* on Home | `features/registration/` |
 
 The registration steps open full screen without the bottom nav. Their order and the step indicator (step names in tooltips) are defined in `features/registration/registration_step.dart`.
@@ -223,7 +223,7 @@ Planned security measures include:
 
 ## Development and Testing
 
-The project uses GitHub Actions for continuous integration. Every pull request into `main` runs:
+The project uses GitHub Actions for continuous integration. Pull requests into `main` that change `app/` or the CI configuration run all of these checks; other pull requests run only the secret scan:
 
 - Formatting and static analysis (`dart format`, `flutter analyze`).
 - Unit and widget tests.

@@ -1,17 +1,17 @@
 # Risks
 
-Last updated: 2026-11-08
+Last updated: 2026-12-06
 
 **What we are trying to deliver:** an app that lets agronomists record farmers, fields, boundaries, and visits on their phones without a connection, and then send that data safely into Virunga's existing PostGIS environment through their API. We start with Android and the Flutter framework.
 
-**How to read this page.** It is the one risk register for the project, and it is written so our partner can read it too. Risks are listed from most to least pressing. Each one is rated for how likely it is and how much it would hurt (High, Medium, or Low), with a plain reason. Each has one owner, who keeps an eye on it and says something when it moves, and a trigger, the sign that it is turning into a real problem. When a risk depends on an answer from Virunga, we say who we asked and when. We review the top of this list at every sprint planning. Our contact with our project partner is Valentin, and we meet weekly on Mondays.
+**How to read this page.** It is the one risk register for the project, and it is written so our partner can read it too. The priority list runs from most to least pressing; the details below it are in ID order. Each one is rated for how likely it is and how much it would hurt (High, Medium, or Low), with a plain reason. Each has one owner, who keeps an eye on it and says something when it moves, and a trigger, the sign that it is turning into a real problem. When a risk depends on an answer from Virunga, we say who we asked and when. We review the top of this list at every sprint planning. Our contact with our project partner is Valentin, and we meet weekly on Mondays.
 
 # Open risks
 
 ## Open Risk Priority List
 
-* R-14: Dart_JTS is an in-progress port of JTS  and needs to be tested  
 * R-1: Field data could be lost or overwritten during offline sync  
+* R-14: Dart_JTS is an in-progress port of JTS  and needs to be tested  
 * R-2: We don't have the partner's API details yet  
 * R-4: The NDA is unsigned, and it says the repository stays private  
 * R-3: We may have no way to install a build on a device outside the team  
@@ -19,8 +19,8 @@ Last updated: 2026-11-08
 * R-11: Our AI-use rule is only a verbal one  
 * R-5: Phones in the field can be lost, and encryption has no design yet  
 * R-6: We can't test GPS the way the partner will use it  
+* R-8: Our requirements may not match what the partner needs  
 * R-9: Answers from the partner take about a day  
-* R-10: Our docs are behind our code  
 * R-13: Our own AWS account costs money and comes with a deletion duty
 
 &nbsp;
@@ -37,6 +37,7 @@ Agronomists will work for most of a day with no connection, and sometimes upload
 - **What we're doing:** building offline-first on local storage with made-up data, writing the conflict, retry, and queue rules into `docs/design.md`, and testing interrupted and duplicate uploads.  
 - **If it happens anyway:** if sync still isn't reliable by the sprint 3 review, we ship record capture with a manual export and leave automatic sync out of the first release.  
 - **We'll know it's happening when:** there's still no passing sync test on made-up data by 2026-11-23.
+- **Status on 2026-12-06:** the trigger has passed. Local storage and sync are not built yet (issue \#30).
 
 ### R-2: We don't have the partner's API details yet
 
@@ -49,6 +50,7 @@ We haven't received an endpoint specification (an OpenAPI document, for example)
 - **What we're doing:** building against a mock API behind a single interface, so swapping in the real one is a small change.  
 - **If it happens anyway:** if nothing arrives by 2026-11-23, we treat the mock as our written contract and ask the partner to confirm it.  
 - **We'll know it's happening when:** there's still no specification or preview environment on 2026-11-09.
+- **Status on 2026-12-06:** the mock API is not built yet. The contract is tracked in issue \#17.
 
 ### R-3: We may have no way to install a build on a device outside the team
 
@@ -61,6 +63,7 @@ The partner's field phones are rugged Samsung models on Android 15, and we don't
 - **What we're doing:** shipping Android first.  
 - **If it happens anyway:** if there's no channel by 2026-11-23, we ask the instructors for an agreed equivalent milestone.  
 - **We'll know it's happening when:** the channel or tester is still undecided on 2026-11-23.
+- **Status on 2026-12-06:** no release has been published yet.
 
 ### R-4: The NDA is unsigned, and it says the repository stays private
 
@@ -84,6 +87,7 @@ The finished app will keep records, boundaries, and visits on the phone until th
 - **What we're doing:** accepting this for the prototype, and writing a short design decision (ADR) on encryption and key handling before we build real-format storage.  
 - **If it happens anyway:** if the ADR is late, we state the gap plainly in the handoff so the partner knows the data isn't encrypted yet.  
 - **We'll know it's happening when:** there's no encryption ADR by 2026-11-23.
+- **Status on 2026-12-06:** the trigger has passed. The ADR is not written yet, and no data is stored yet.
 
 ### R-6: We can't test GPS the way the partner will use it
 
@@ -96,6 +100,7 @@ The partner gave us GPS-quality and overlap thresholds on 2026-10-23, but said e
 - **What we're doing:** proposing on 2026-11-09 that external receiver support be an interface for the first release, tested only with the phone's own GPS. That would remove most of this risk.  
 - **If it happens anyway:** if the partner needs external receivers, we'll ask for a loaned device or a recorded sample.  
 - **We'll know it's happening when:** we still have no tracing test on a physical Android phone by 2026-11-23.
+- **Status on 2026-12-06:** the trigger has passed. Tracing is not built yet (issue \#31).
 
 ### R-7: Switching to Flutter means a steep ramp-up on mapping
 
@@ -107,6 +112,7 @@ We moved from native Android to Flutter and Dart, which resets our UI and local-
 - **What we're doing:** building one small prototype with a map, a GPS trace, and a local save; pairing on the first feature in each area; writing setup steps into `README.md` as we go.  
 - **If it happens anyway:** if the prototype isn't running on a device by the review date, we shrink the first slice to forms and local save and push the map back.  
 - **We'll know it's happening when:** nothing runs on a device by 2026-11-06.
+- **Status on 2026-12-06:** the Map screen shows live GPS on an offline map. The GPS trace and local save are not built yet.
 
 ### R-8: Our requirements may not match what the partner needs
 
@@ -156,12 +162,12 @@ If we haven't chosen and funded an account, we have nowhere to host a mock API. 
 
 ### R-14: Dart\_JTS is an in-progress port of JTS  and needs to be tested
 
-**Technical** **· Likelihood Medium · Impact High**
+**Technical · Likelihood Medium · Impact High.** Boundary checks depend on it, and its last release was in 2023.
 
 Dart\_JTS is the port of the Java Topology Suite library that the team proposed using for topology checks (no intersecting boundaries, overlapping polygons, invalid polygons, etc.). It was pointed out by the partner on 11/3/26 that dart\_jts is not yet a complete port of the library and should be tested in a quick spike to ensure that it meets the app's requirements. If the library fails to meet our teams and project partner’s requirements then a new library will need to be chosen or the team will need to implement the logic themselves.
 
 - **Owner:** Sophia  
-- **What we’re doing:** the team has outlined the spike in [issue \#12](https://github.com/VirungaPark/vCollect/issues/12) and plan to complete the spike in either sprint 3 or sprint 4\.  
+- **What we’re doing:** the team has outlined the spike in [issue \#12](https://github.com/VirungaPark/vCollect/issues/12) and started it on the `spike/dart-jts` branch. So far it recommends adopting the library behind a thin wrapper; some operations are still untested.  
 - **If it happens anyway:** if we do not perform a sprint and the library fails to meet the use cases or performance requirements the team/partner picks a new library or implements the needed logic themselves.  
 - **We’ll know it’s happening when:** the team begins developing the field tracing feature and requires topology checks and the library does not hold a needed method or has a bug.
 
@@ -171,7 +177,7 @@ Dart\_JTS is the port of the Java Topology Suite library that the team proposed 
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
 | Signed NDA and written agreement on the repository (R-4) | Using partner material; open-sourcing | Tashfia | Valentin | NDA issued 2026-10-22; repository point raised before 2026-10-23 | 2026-11-09 | Unsigned; written agreement pending |
 | API specification or preview environment (R-2) | Integration | Tashfia | Valentin | 2026-10-26 | 2026-11-09 | Waiting on their tech team |
-| Team administrator, branch protection, CI plan (R-12) | CI and review gates | Alexander | Valentin | Before 2026-10-23 | 2026-11-09 | Replied 2026-10-23: normally fine; non-profit plan under consideration on 2026-10-26 |
+| Team administrator, branch protection, CI plan (R-12) | CI and review gates | Alexander | Valentin | Before 2026-10-23 | 2026-11-09 | Team made admin and CI added 2026-11-06. Required reviews and status checks are not turned on yet |
 | Distribution channel and outside tester (R-3) | The deployed milestone | Sophia | Valentin | Before 2026-10-23 | 2026-11-09 | Virunga to decide |
 | AI-use rule in writing (R-11) | Using AI tools on project work | Tashfia | Valentin | Verbal answer 2026-10-26 | 2026-11-09 | Written confirmation not yet requested |
 | Requirement list with priority and timeline (R-8) | Scope | Sophia | Valentin | \[date of Meeting 2\] | 2026-11-09 | \[received / not received\] |
@@ -181,8 +187,8 @@ Dart\_JTS is the port of the Java Topology Suite library that the team proposed 
 
 ## Where we test changes and how we undo them
 
-- **Where changes get tried first:** an Android emulator against a mock API with made-up data, plus a real Android phone once we have one. We'll add the partner's preview environment when they provide it. This lands with the first prototype on 2026-11-06.  
-- **Review before anything hard to undo** (schema, authentication, deployment, migrations): one approving review from someone other than the author, set in branch protection. This lands when branch protection is on, by the checkpoint due date.  
+- **Where changes get tried first:** an Android emulator or a real Android phone, with made-up data. We'll add a mock API when sync work starts, and the partner's preview environment when they provide it.  
+- **Review before anything hard to undo** (schema, authentication, deployment, migrations): one approving review from someone other than the author, as `CONTRIBUTING.md` requires. GitHub does not enforce it yet.  
 - **How we undo a bad change:** we revert the pull request and rebuild. After a release, we remove the faulty release and publish a patch release, as described in the Release Process in `CONTRIBUTING.md`. That's already written down, and we'll practice it once before the first release.
 
 ## Closed risks
