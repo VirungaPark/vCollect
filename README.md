@@ -93,20 +93,20 @@ flutter doctor
 git clone https://github.com/VirungaPark/vCollect
 ```
 
-Navigate to the Flutter project:
+2. Navigate to the Flutter project:
 
 ```sh
 cd vCollect/app
 ```
 
-Install the project dependencies:
+3. Install the project dependencies:
 
 ```sh
 flutter pub get
 ```
 
-2. Connect an Android device or start an emulator.
-3. Run the application:
+4. Connect an Android device or start an emulator.
+5. Run the application:
 
 ```sh
 flutter run

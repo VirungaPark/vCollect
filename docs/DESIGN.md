@@ -458,6 +458,15 @@ The team should also investigate:
 
 Major architectural decisions should be recorded in separate Architecture Decision Records (ADRs), including the rationale and trade-offs.
 
+### Deferred on purpose
+
+| Deferred | Why | Until then |
+| :---- | :---- | :---- |
+| Supervisor back-office | Stretch goal; the mobile app does not depend on it | Campaigns and forms are prepared by other means |
+| Visual form builder | Stretch goal | Forms may start as spreadsheets converted to JSON |
+| External GPS receivers | No receiver to test with (RISK R-6) | The phone's GPS, behind the `PositionSource` interface |
+| `dart_jts` speed tests on a phone | Outside the current spike (issue \#12) | No speed limit is set |
+
 ## References
 
 - **Field Data Collection App Target Design (To Be), October 8, 2026:** Product workflows, field constraints, functional priorities, and target system behavior.

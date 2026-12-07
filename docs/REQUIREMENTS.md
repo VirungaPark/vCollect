@@ -19,7 +19,7 @@ Priority labels below use MoSCoW: need to the product, not build order.
 | FR-5 | Must: farmers can have multiple fields. | The agent can add one or more fields per farmer, each with its own crops, boundary walk, access path, trees or counts, and one screen per section (environment, inputs, condition, management, ownership, certification).&nbsp; | Two fields can be added to one farmer, each with its own crops, boundary and section screens, and both show on the farmer's file. |
 | FR-6 | Must: core feature, app couldn’t render forms, identity files, or maps without this function. | On sync, the phone receives the campaign package: published forms, people and fields already known in the agent's zones, the offline map and a block of Virunga IDs.&nbsp; | After one sync on Wi-Fi, in airplane mode the agent can open a known person, open a form, view the map and create a new record with an ID.&nbsp; |
 | FR-7 | Should: helpful to the Agent but could be done automatically (completed files removed after set time) | The app shows package size before download and lets the agent remove old packages. | The size is shown before the download starts. Removing an old package frees its storage and the app still works with the current one.&nbsp; |
-| FR-8 | Must: one of the core collection features. | An agent traces a field. | Incomplete and intersecting boundary lines and overlaps with other fields are not accepted. Traced boundary is drawn and persists on map. |
+| FR-8 | Must: one of the core collection features. | An agent traces a field. | Incomplete and intersecting boundary lines and overlaps with other fields are not accepted (**assumed** for overlaps; see Open questions). Traced boundary is drawn and persists on map. |
 | FR-9 | Must: a core collection feature. | An agent traces a field entry path. | Traced path is drawn and persists on map. |
 | FR-10 | Must: required for data integrity | An agent can only see the zones of their campaigns, cannot delete anything, and cannot validate their own records. | An agent has no access to other zones and no delete or validate-own action.&nbsp; |
 | FR-11 | Should: helpful for staff but not integral to apps main functionality. | An administrator creates a new form: adds a new attribute type, controls the order of questions through the app. | No code changes or new releases required. |
@@ -31,6 +31,8 @@ Priority labels below use MoSCoW: need to the product, not build order.
 | FR-17 | Must: prevent data loss. | Data is removed from the phone only after the cloud confirms it has it.&nbsp; | A record is retained on the phone until approval. |
 | FR-18 | Must: agents work in these languages. | The app works in English and French, and in Swahili with text supplied by Virunga. | Choosing a language in Settings changes all text, and the choice is kept after a restart. |
 | FR-19 | Must: field tracing builds on it. | The agent sees their position and fields on an offline map. | Fields are drawn and labeled, and the marker follows the agent. Tested in `app/test/features/map/map_screen_test.dart`. |
+| FR-20 | Must: required for data integrity. | Nothing is overwritten; every collection confirms or updates data. | After a change, the old value, author, date and location are still kept. |
+| FR-21 | Must: shows the farmer confirmed the data. | A signature is signed on the screen through the app. | The signature is saved with the data it confirms. |
 
 ## Non-functional requirements
 
@@ -48,10 +50,8 @@ Priority labels below use MoSCoW: need to the product, not build order.
 
 | ID (C-\#) | Description |
 | :---- | :---- |
-| C-1 | The app functions entirely offline. |
+| C-1 | Agents work far from any network, so the app must function entirely offline. |
 | C-2 | Collected data is encrypted at rest. |
-| C-3 | Nothing is overwritten; every collection confirms or updates data; every change retains old values, author, date, location. |
-| C-4 | Signatures are signed on the screen through the app; tied to the data it confirms. |
 | C-5 | Cloud is AWS: a PostgreSQL database with PostGIS holds the reference data. |
 | C-6 | Remains lightweight, used by devices with little storage. |
 | C-7 | The app is built so its Flutter code stays compatible with iOS. Android is the delivery target and the only build that is tested.&nbsp; |
