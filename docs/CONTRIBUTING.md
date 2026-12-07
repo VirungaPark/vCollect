@@ -170,7 +170,7 @@ Where work lives & what "accepted" means:
 - **Never commit:** real data, passwords, API keys, `.env` files. Add `.env` to `.gitignore` before creating one.
 - If a secret is committed, tell the Quality Owner immediately, rotate the secret, and don't solely rely on deleting the commit. The secret scan checks the full git history, so a secret removed in a later commit still fails.
 - **Dependencies:** `Dependabot` opens update PRs, which are reviewed like any other PR. Add new dependencies only after a team decision, and check the license first: CI only allows MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC and Zlib.
-- **AI tools:** Follow `AGENTS.md`. Never put Virunga Park or user data, credentials, or unapproved code into an AI tool. If you are unsure, ask the AI Coordinator first.
+- **AI tools:** Follow `AGENTS.md`. Never put Virunga Park or user data, credentials, or non-public code into an AI tool. If you are unsure, ask the AI Coordinator first.
 
 ## Documentation Expectations
 

@@ -143,7 +143,7 @@ We meet on Mondays at 7:00 AM and talk through Teams, email, and GitHub Issues i
 
 **Technical · Likelihood Low · Impact High.** We have controls, but the rule isn't in writing.
 
-On 2026-10-26 the partner told us AI use is permitted as long as we don't enter sensitive information. The NDA says confidential information can only be shared with the team, the TA, and course supervisors, and our `AGENTS.md` treats no AI service as approved. We don't expect to receive real data, but if real-looking data, credentials, or partner documents ended up in our repository or in an AI tool, we would be in breach of the NDA.
+On 2026-10-26 the partner told us AI use is permitted as long as we don't enter sensitive information. The NDA says confidential information can only be shared with the team, the TA, and course supervisors, and our `AGENTS.md` treats no AI service as approved for confidential material. We don't expect to receive real data, but if real-looking data, credentials, or partner documents ended up in our repository or in an AI tool, we would be in breach of the NDA.
 
 - **Owner:** Tashfia  
 - **Who we asked:** Valentin, verbally, on 2026-10-26. On 2026-11-09 we'll ask for the rule in writing, naming tools and what content is allowed.  
