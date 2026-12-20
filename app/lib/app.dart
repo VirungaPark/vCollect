@@ -26,8 +26,10 @@ class VCollectApp extends StatelessWidget {
       theme: AppTheme.light,
       home: const AppShell(),
       // Above the navigator, so screens pushed later can reach it too.
-      builder: (context, child) =>
-          MapServicesScope(services: mapServices, child: child!),
+      builder: (context, child) => PreferencesScope(
+        preferences: preferences,
+        child: MapServicesScope(services: mapServices, child: child!),
+      ),
     );
   }
 }
