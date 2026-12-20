@@ -8,7 +8,13 @@ import 'strings.dart';
 import 'theme/app_theme.dart';
 
 class VCollectApp extends StatelessWidget {
-  const VCollectApp({super.key, this.mapServices = MapServices.real});
+  const VCollectApp({
+    super.key,
+    required this.preferences,
+    this.mapServices = MapServices.real,
+  });
+
+  final SharedPreferencesAsync preferences;
 
   /// Replaced with fakes in tests, so no platform plugins are needed.
   final MapServices mapServices;
