@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vcollect/app.dart';
 import 'package:vcollect/features/map/map_services.dart';
 import 'package:vcollect/theme/app_theme.dart';
 
 import 'fake_map_services.dart';
+import 'fake_preferences.dart';
 
 /// Pumps the whole app and waits for the first frame to settle.
 ///
@@ -13,9 +15,13 @@ import 'fake_map_services.dart';
 Future<void> pumpVCollectApp(
   WidgetTester tester, {
   MapServices? mapServices,
+  SharedPreferencesAsync? preferences,
 }) async {
   await tester.pumpWidget(
-    VCollectApp(mapServices: mapServices ?? fakeMapServices()),
+    VCollectApp(
+      preferences: preferences ?? fakePreferences(),
+      mapServices: mapServices ?? fakeMapServices(),
+    ),
   );
   await tester.pumpAndSettle();
 }
